@@ -25,12 +25,12 @@ mefisto_biplot_F12 <- function(df1, df2, time_type, time_unit = NULL) {
     xl = df1 %>%
       dplyr::filter(factor == "Factor1") %>%
       pull(value) %>%
-      sum() %>%
+      mean() %>%
       round(digits = 1)
     yl = df1 %>%
       dplyr::filter(factor == "Factor2") %>%
       pull(value) %>%
-      sum() %>%
+      mean() %>%
       round(digits = 1)
     
     if (length(unique(tmp$group)) == 1) {
@@ -117,12 +117,12 @@ mefisto_biplot_F13 <- function(df1, df2, time_type, time_unit = NULL) {
     xl = df1 %>%
       dplyr::filter(factor == "Factor1") %>%
       pull(value) %>%
-      sum() %>%
+      mean() %>%
       round(digits = 1)
     yl = df1 %>%
       dplyr::filter(factor == "Factor3") %>%
       pull(value) %>%
-      sum() %>%
+      mean() %>%
       round(digits = 1)
     
     if (length(unique(tmp$group)) == 1) {
