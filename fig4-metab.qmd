@@ -66,6 +66,11 @@ here::i_am("fig4-metab.qmd")
 # output folders (panel PDFs by final figure) and anonymised participant ids for source data
 for (d in c("fig4", "s5")) dir.create(file.path("out/pdf", d), recursive = TRUE, showWarnings = FALSE)
 source("src/anonymise_ids.R")
+
+### Figure 4 assembly ###----
+# each Figure 4 panel chunk stores its panel in fig4_panels; chunk assemble_fig4 puts them together
+source("src/assemble_figure.R")
+fig4_panels <- list()
 ```
 
 ```{r data}
@@ -114,11 +119,15 @@ saliva_heatmap <- plot_heatmap_Metab(time,
 cairo_pdf(here("out/pdf/fig4/4a.pdf"), width = 5.75, height = 3)
 print(saliva_heatmap)
 dev.off()
+fig4_panels$a <- store_panel(saliva_heatmap) # for assemble_fig4
 ```
 
 ```{r sourcedata.saliva.heatmap}
 source(here::here("src/write_srcdata.R"))
 out <- saliva_heatmap@matrix
+# the heatmap matrix has no rownames; take the displayed labels (same row order)
+stopifnot(length(saliva_heatmap@row_names_param$labels) == nrow(out))
+rownames(out) <- saliva_heatmap@row_names_param$labels
 write_srcdata(out, 'srcdata/4a.txt', rownames = "feature")
 ```
 
@@ -142,6 +151,7 @@ hydroxy <- longitudinal(df, variable = 'Hydroxyacetone', p = 'p.signif',
 cairo_pdf(here("out/pdf/fig4/4b.pdf"), width = 2, height = 3)
 print(hydroxy)
 dev.off()
+fig4_panels$b <- store_panel(hydroxy) # for assemble_fig4
 ```
 
 ```{r sourcedata.hydroxy}
@@ -160,6 +170,7 @@ acetoin <- longitudinal(df, variable = 'Acetoin', p = 'p.signif',
 cairo_pdf(here("out/pdf/fig4/4c.pdf"), width = 2, height = 3)
 acetoin
 dev.off()
+fig4_panels$c <- store_panel(acetoin) # for assemble_fig4
 ```
 
 
@@ -178,6 +189,7 @@ cairo_pdf(here("out/pdf/fig4/4d.pdf"), width = 2, height = 3)
 (thymine <- longitudinal(df, variable = 'Thymine', p = 'p.signif',
              ylab = '<b>∆ Thymine</b><br>(saliva; normalized)'))
 dev.off()
+fig4_panels$d <- store_panel(thymine) # for assemble_fig4
 ```
 
 ```{r sourcedata.thymine}
@@ -195,6 +207,7 @@ cairo_pdf(here("out/pdf/fig4/4e.pdf"), width = 2, height = 3)
 (lysine <- longitudinal(df, variable = 'Lysine', p = 'p.signif',
              ylab = '<b>∆ Lysine</b><br>(saliva; normalized)'))
 dev.off()
+fig4_panels$e <- store_panel(lysine) # for assemble_fig4
 ```
 
 ```{r sourcedata.lysine}
@@ -237,11 +250,15 @@ urine_heatmap <- plot_heatmap_Metab(time, comp,
 cairo_pdf(here("out/pdf/fig4/4f.pdf"), width = 5.5, height = 3)
 print(urine_heatmap)
 dev.off()
+fig4_panels$f <- store_panel(urine_heatmap) # for assemble_fig4
 ```
 
 ```{r sourcedata.urine}
 source(here::here("src/write_srcdata.R"))
 out <-  urine_heatmap@matrix
+# the heatmap matrix has no rownames; take the displayed labels (same row order)
+stopifnot(length(urine_heatmap@row_names_param$labels) == nrow(out))
+rownames(out) <- urine_heatmap@row_names_param$labels
 write_srcdata(out, 'srcdata/4f.txt', rownames = "feature")
 ```
 
@@ -259,10 +276,11 @@ df <- longForm(data[,,11], colDataCols = c("interventionId", "subjectId", "visit
 
 
 ```{r}
-cairo_pdf(here("out/pdf/fig4/4g.pdf"), width = 5.5, height = 3)
+cairo_pdf(here("out/pdf/fig4/4g.pdf"), width = 2, height = 3)
 (lact <- longitudinal(df, variable = 'Lactate', p = 'p.signif',
              ylab = '<b>∆ Lactate</b><br>(urine; normalized)'))
 dev.off()
+fig4_panels$g <- store_panel(lact) # for assemble_fig4
 ```
 
 ```{r sourcedata.lact}
@@ -280,6 +298,7 @@ cairo_pdf(here("out/pdf/fig4/4h.pdf"), width = 2, height = 3)
 (chol <- longitudinal(df, variable = 'Choline', p = 'p.signif',
              ylab = '<b>∆ Choline</b><br>(urine; normalized)'))
 dev.off()
+fig4_panels$h <- store_panel(chol) # for assemble_fig4
 ```
 
 ```{r sourcedata.chol}
@@ -291,13 +310,16 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 ```
 
 
-### 4i) Trimethylamine 
+### 4i) Trimethylamine (by compliance group)
+
+* Split by compliance group, as in the published panel and caption (paired Wilcoxon vs M0 within each group)
 
 ```{r}
-cairo_pdf(here("out/pdf/fig4/4i.pdf"), width = 2, height = 3)
-(trim <- longitudinal(df, variable = 'Trimethylamine', p = 'p.signif',
+cairo_pdf(here("out/pdf/fig4/4i.pdf"), width = 3.6, height = 3)
+(trim <- paired_longitudinal_compliance(df, variable = 'Trimethylamine', p = 'p.signif',
              ylab = '<b>∆ Trimethylamine</b><br>(urine; normalized)'))
 dev.off()
+fig4_panels$i <- store_panel(trim) # for assemble_fig4
 ```
 
 ```{r sourcedata.trim}
@@ -316,6 +338,7 @@ cairo_pdf(here("out/pdf/fig4/4j.pdf"), width = 2, height = 3)
 (beta <- longitudinal(df, variable = 'Betaine', p = 'p.signif',
              ylab = '<b>∆ Betaine</b><br>(urine; normalized)'))
 dev.off()
+fig4_panels$j <- store_panel(beta) # for assemble_fig4
 ```
 
 ```{r sourcedata.beta}
@@ -324,6 +347,60 @@ out <-  beta$data |> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(i
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/4j.txt')
+```
+
+### Assembly of Figure 4
+
+* Replaces the Inkscape layout `figures-ai/Figure4_metabolome.svg`. In that file the significance stars of four heatmap cells had shifted to the M2 column
+  (4a compliance: trimethylamine; 4f time: 3-hydroxyisobutyric acid, formic acid, betaine). Building the figure from the panel objects avoids that.
+* Needs the panel chunks above (4a–4j) to have run
+* Layout as for Figure 5 (`fig5-microb.qmd`, chunk `assemble_fig5`): `x`, `y` = top-left corner (mm from the top-left of the page); `w`, `h` = size the panel is drawn at (in, as its panel PDF);
+  `scale` = size on the page relative to that (text scales with it: 11 pt at 0.70 = 7.7 pt). To move or resize a panel, change its row and re-run this chunk.
+
+```{r assemble_fig4}
+fig4_w <- 180 # page size (mm)
+fig4_h <- 222
+
+fig4_layout <- tibble::tribble(
+  ~panel, ~x,    ~y,     ~w,    ~h,    ~scale,
+  "a",     4.0,   0.0,   5.75,  3.00,  0.70,  # saliva heatmap
+  "b",   140.0,   0.0,   2.00,  3.00,  0.70,
+  "c",     4.0,  56.0,   2.00,  3.00,  0.70,
+  "d",    72.0,  56.0,   2.00,  3.00,  0.70,
+  "e",   140.0,  56.0,   2.00,  3.00,  0.70,
+  "f",     4.0, 112.0,   5.50,  3.00,  0.70,  # urine heatmap
+  "g",   140.0, 112.0,   2.00,  3.00,  0.70,
+  "h",     4.0, 168.0,   2.00,  3.00,  0.70,
+  "i",    58.0, 168.0,   3.60,  3.00,  0.70,  # by compliance group
+  "j",   140.0, 168.0,   2.00,  3.00,  0.70
+)
+
+# panel letters: left end of the baseline, mm from the top-left of the page
+fig4_letters <- tibble::tribble(
+  ~label, ~x,    ~y,
+  "a",     0.5,   4.5,
+  "b",   136.5,   4.5,
+  "c",     0.5,  60.5,
+  "d",    68.5,  60.5,
+  "e",   136.5,  60.5,
+  "f",     0.5, 116.5,
+  "g",   136.5, 116.5,
+  "h",     0.5, 172.5,
+  "i",    54.5, 172.5,
+  "j",   136.5, 172.5
+)
+
+# tissue titles next to the heatmap letters (plain, not bold)
+fig4_text <- tibble::tribble(
+  ~label,   ~x,   ~y,     ~size, ~fontface,
+  "Saliva", 4.5,   4.5,   12,    "plain",
+  "Urine",  4.5, 116.5,   12,    "plain"
+)
+
+assemble_figure(fig4_panels, fig4_layout, fig4_letters, width = fig4_w, height = fig4_h,
+                pdf_file = here::here("figures-pdf/Figure-4-Metabolome.pdf"),
+                png_file = here::here("figures-png/Figure-4-Metabolome.png"), letter_size = 12,
+                text = fig4_text)
 ```
 
 

@@ -10,7 +10,7 @@
 #   ST1  Baseline characteristics          st1.qmd (gtsummary table; not built here)
 #   ST2  Epigenetic biomarker details      src/indices_info_completed.xlsx (hand-curated)
 #   ST3  Wilcoxon, complete case           out/wilcoxon-tests.Rdata  (helper-wilcoxon-tests.qmd)
-#   ST4  LMM model a, complete case        out/out_lmm_factor.Rdata  (helper-lmm.qmd)
+#   ST4  LMM model a, all available data        out/out_lmm_factor.Rdata  (helper-lmm.qmd)
 #   ST5  Wilcoxon, compliance comparison   out/wilcoxon-tests.Rdata
 #   ST6  LMM model b, interaction          out/out_lmm_factor.Rdata
 #   ST7  Wilcoxon, per protocol            out/wilcoxon-tests.Rdata
@@ -245,8 +245,8 @@ dict_lmm <- function(extra = c()) dict(
   `p_*` = "P value of the corresponding fixed effect (nominal)",
   extra)
 
-write_table(4, "LMM_ModelA_CompleteCase",
-  "Intention to treat analysis using linear mixed effects models to compare baseline values to month 2, 4, and 6, adjusting for age at baseline and smoking pack years in all participants, including interim measurements from participants who later discontinued.",
+write_table(4, "LMM_ModelA_AllParticipants",
+  "Linear mixed-effects analysis of the effect of time (model a), comparing baseline values to month 2, 4, and 6, adjusting for age at baseline and smoking pack years in all participants, including interim measurements from participants who later discontinued.",
   paste0("Model a (time model; see Methods, Table 1): value ~ visit + age at consent + smoking pack years at consent + (1|participant), comparing months 2, 4, and 6 with baseline, ",
          leg_alldata, ". ",
          paste(leg_lmm_scale, leg_nominal, leg_trans_lmm),
@@ -278,55 +278,67 @@ write_table(8, "LMM_ModelC_PerProtocol",
 # =============================================================================
 # ST10 — baseline features vs cessation success / methylation change (st10.qmd)
 
+# out/assoc.Rdata holds `assoc` (exported), plus `assoc_sensitivity` and `st10_inputs`
+# (dropout sensitivity analyses and inputs, shown on the st10.qmd page only)
 load(here("out/assoc.Rdata"))
+st10_basic_labels <- c(
+  smoking_py     = 'Smoking pack years (at consent)',
+  mpstatrs       = 'Menopause status (at consent)',
+  age_at_consent = 'Age (at consent)',
+  cig_curr       = 'Cigarettes/d (at consent)',
+  etoh_curr      = 'Alcohol use (y/n, at consent)',
+  intactcurr     = 'Intense activity/week (at consent)')
 st10 <- assoc |>
-  dplyr::mutate(feature = ifelse(grepl("smoking_py|cig_curr|mpstatrs|etoh_curr|age_at_consent|intactcurr", feature),
-                                 paste0("Basic characteristics_", feature), feature)) |>
-  tidyr::separate(feature, "_", into = c("assay", "x"), extra = 'merge') |>
-  dplyr::select(-dplyr::any_of("padj")) |>
-  dplyr::mutate(assay = gsub("[.][.]", ": ", assay),
-                assay = gsub("[.]", " ", assay),
-                # repair the slash lost to make.names() upstream
-                assay = ifelse(grepl("^Cotinine", assay), "Cotinine LC/MS Quantitation", assay)) |>
-  dplyr::left_join(vars0, by = c('x' = 'x', 'assay' = 'assay')) |>
-  dplyr::mutate(variable = ifelse(!is.na(label), label, x),
-                assay = ifelse(!is.na(assay2), assay2, assay)) |>
-  dplyr::rename(variable_name = x) |>
-  dplyr::select(-dplyr::any_of(c("label", "assay2"))) |>
-  dplyr::relocate(assay, variable_name, variable) |>
-  dplyr::mutate(variable = dplyr::case_when(
-    variable == 'smoking_py' ~ 'Smoking pack years (at consent)',
-    variable == 'mpstatrs' ~ 'Menopause status (at consent)',
-    variable == 'age_at_consent' ~ 'Age (at consent)',
-    variable == 'cig_curr' ~ 'Cigarettes/d (at consent)',
-    variable == 'etoh_curr' ~ 'Alcohol use (y/n, at consent)',
-    variable == 'intactcurr' ~ 'Intense activity/week (at consent)',
-    TRUE ~ variable),
-    dplyr::across(dplyr::starts_with("p"), ~ suppressWarnings(as.numeric(.x)))) |>
+  # CLR family layers as in the other tables: raw-layer assay + 'clr_' variable_name prefix
+  dplyr::mutate(variable_name = ifelse(grepl("_clr$", assay), paste0("clr_", variable_name), variable_name),
+                assay = sub("_clr$", "", assay)) |>
+  dplyr::left_join(vars0, by = c('variable_name' = 'x', 'assay' = 'assay')) |>
+  dplyr::mutate(variable = dplyr::coalesce(unname(st10_basic_labels[variable_name]), label, variable_name),
+                assay = dplyr::coalesce(assay2, assay)) |>
+  dplyr::select(assay, variable_name, variable, dplyr::starts_with("p")) |>
   normalise_layers("assay") |>
   fix_variable_labels()
+stopifnot(nrow(st10) == nrow(assoc))
 
-write_table(10, "Baseline_Predictors_Cessation",
-  "Associations of baseline features with smoking cessation success and buccal methylation change at month 6.",
-  # st10.qmd: 3-group outcome (dropouts separate); categorical baseline vs methylation change = Kruskal-Wallis
-  paste("Baseline features of all participants in the smoking cessation arm were tested for association with cessation outcome",
-        "across three groups (higher compliance, lower compliance, and dropout; Kruskal-Wallis test for continuous and chi-squared test for categorical features),",
-        "and with the six-month change in buccal WID-SMK (proximal epithelial hyperM) and WID-SMK (epithelial hypoM)",
-        "(Spearman correlation for continuous and Kruskal-Wallis test for categorical features).",
+st10_n <- with(st10_inputs, list(
+  quit = sum(outcomes$Success == "quit"), not = sum(outcomes$Success == "did not quit"),
+  dropout = sum(participants$group == "dropout"),
+  comp_quit = sum(outcomes$Success_completers == "quit"),
+  comp_cont = sum(outcomes$Success_completers == "continued smoking"),
+  change = max(lengths(outcomes[c("epi_hypoM", "prox_epi_hyperM", "blood_immune_hypoM")]))))
+
+write_table(10, "Baseline_Associations_Cessation",
+  "Associations of baseline features with smoking cessation success and with buccal and blood methylation change at month 6.",
+  paste("Baseline features of participants in the smoking cessation arm were tested for association with",
+        sprintf("(i) smoking cessation success at month 6 in all participants (quit, n = %d, versus did not quit, n = %d; participants who discontinued the study, n = %d, were assumed to have continued smoking;",
+                st10_n$quit, st10_n$not, st10_n$dropout),
+        "two-sided Wilcoxon rank-sum test for continuous and Fisher's exact test for categorical features),",
+        sprintf("with the same outcome in participants who completed the study as a sensitivity analysis of this assumption (quit, n = %d, versus continued smoking, n = %d; same tests),",
+                st10_n$comp_quit, st10_n$comp_cont),
+        "and with the change from baseline to month 6 in (ii) buccal WID-SMK (epithelial hypoM), (iii) buccal WID-SMK (proximal epithelial hyperM), and (iv) blood WID-SMK (immune hypoM)",
+        sprintf("in participants who completed the study and had month 6 data (n = %d; Spearman correlation for continuous and Kruskal-Wallis test for categorical features).", st10_n$change),
+        "Cigarettes per day and hours of intense activity per week were analysed as continuous variables.",
         "P values were Bonferroni-adjusted within each outcome. ASV-level features were excluded;",
         "microbiome family-level features whose variable names start with 'clr_' are CLR-transformed and all other microbiome features are relative abundances.",
-        paste0("Columns: ", cols_core, "; p_Success and padj_Success, P value and Bonferroni-adjusted P value for cessation outcome;"),
-        "p_prox_epi_hyperM and padj_prox_epi_hyperM, P value and Bonferroni-adjusted P value for change in buccal WID-SMK (proximal epithelial hyperM);",
-        "p_epi_hypoM and padj_epi_hypoM, likewise for buccal WID-SMK (epithelial hypoM)."),
+        paste0("Columns: ", cols_core, "; p_Success and padj_Success, P value and Bonferroni-adjusted P value for cessation success (i);"),
+        "p_Success_completers and padj_Success_completers, likewise for cessation success in completers only;",
+        "p_epi_hypoM and padj_epi_hypoM, likewise for change in buccal WID-SMK (epithelial hypoM) (ii);",
+        "p_prox_epi_hyperM and padj_prox_epi_hyperM, likewise for buccal WID-SMK (proximal epithelial hyperM) (iii);",
+        "p_blood_immune_hypoM and padj_blood_immune_hypoM, likewise for blood WID-SMK (immune hypoM) (iv)."),
   sheets = list(associations = st10),
   dict = dict(
     dict_core,
-    p_Success = "Kruskal-Wallis/chi-squared P value, cessation outcome (nominal)",
+    p_Success = "Wilcoxon rank-sum (continuous) or Fisher's exact (categorical) P value, quit vs did not quit, dropouts counted as continued smoking (nominal)",
     padj_Success = "Bonferroni-adjusted P value",
-    p_prox_epi_hyperM = "Spearman P value, change in WID-SMK (proximal epithelial hyperM)",
+    p_Success_completers = "Wilcoxon rank-sum (continuous) or Fisher's exact (categorical) P value, quit vs continued smoking, completers only (nominal)",
+    padj_Success_completers = "Bonferroni-adjusted P value",
+    p_epi_hypoM = "Spearman (continuous) or Kruskal-Wallis (categorical) P value, change in buccal WID-SMK (epithelial hypoM) (nominal)",
+    padj_epi_hypoM = "Bonferroni-adjusted P value",
+    p_prox_epi_hyperM = "Spearman (continuous) or Kruskal-Wallis (categorical) P value, change in buccal WID-SMK (proximal epithelial hyperM) (nominal)",
     padj_prox_epi_hyperM = "Bonferroni-adjusted P value",
-    p_epi_hypoM = "Spearman P value, change in WID-SMK (epithelial hypoM)",
-    padj_epi_hypoM = "Bonferroni-adjusted P value"))
+    p_blood_immune_hypoM = "Spearman (continuous) or Kruskal-Wallis (categorical) P value, change in blood WID-SMK (immune hypoM) (nominal)",
+    padj_blood_immune_hypoM = "Bonferroni-adjusted P value"))
+rm(assoc_sensitivity, st10_inputs)
 
 # =============================================================================
 # ST11 — significant repeated measures correlations (IF-paper S13 format: only the set

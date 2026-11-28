@@ -30,7 +30,9 @@ registerS3method("drawDetails", "assembled_panel", function(x, recording) x$draw
 # layout: one row per panel: x, y = top-left corner (mm from the top-left of the page); w, h = size the panel
 #   is drawn at (in); scale = drawn size relative to that. letters: label, x, y = left end of the baseline (mm).
 # Each panel is drawn at w x h and then scaled as a whole (text included), like placing its PDF in Inkscape.
-assemble_figure <- function(panels, layout, letters, width, height, pdf_file, png_file, letter_size = 12) {
+# text (optional): extra page text, e.g. a title next to a panel letter: label, x, y (as letters), size (pt), fontface.
+assemble_figure <- function(panels, layout, letters, width, height, pdf_file, png_file, letter_size = 12,
+                            text = NULL) {
   stopifnot(all(layout$panel %in% names(panels)))
   draw_page <- function() {
     grid::grid.newpage()
@@ -53,6 +55,10 @@ assemble_figure <- function(panels, layout, letters, width, height, pdf_file, pn
     }
     grid::grid.text(letters$label, x = grid::unit(letters$x, "mm"), y = grid::unit(height - letters$y, "mm"),
                     just = c("left", "bottom"), gp = grid::gpar(fontsize = letter_size, fontface = "bold"))
+    if (!is.null(text)) {
+      grid::grid.text(text$label, x = grid::unit(text$x, "mm"), y = grid::unit(height - text$y, "mm"),
+                      just = c("left", "bottom"), gp = grid::gpar(fontsize = text$size, fontface = text$fontface))
+    }
   }
   grDevices::cairo_pdf(pdf_file, width = width / 25.4, height = height / 25.4)
   draw_page()

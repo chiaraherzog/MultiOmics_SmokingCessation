@@ -7,6 +7,9 @@
 # Expected exception: ST10 was regenerated on 2026-11-16 after the st10.qmd (formerly st9.qmd) fix
 # (kruskal.test(a, b) instead of the reversed kruskal.test(b, a)) on the current data,
 # so its p_Success column, row count and Bonferroni-adjusted columns differ by design.
+# On 2026-11-28 st10.qmd was rewritten: outcome i is binary (quit vs did not quit, dropouts =
+# continued smoking; Wilcoxon rank-sum / Fisher), cig/day and intense activity are tested as
+# numeric (were chi-squared on text levels), and outcome iv (blood WID-SMK immune hypoM) was added.
 # ST11 was reduced on 2026-11-28 (IF-paper S13 format) to the 782 significant pairs reported
 # in the Results / Fig 6b; it is checked as a SUBSET of the submitted all-pairs table instead.
 
@@ -17,12 +20,12 @@ new_dir <- here('SupplementaryTables-nov2026')
 ref_dir <- here('..', 'smk-resubmission-jul26')
 pairs <- list(
   list(lab = "ST03", new = "Table_ST03_Wilcoxon_CompleteCase.xlsx",            old = "Supplementary-Table-3.xlsx"),
-  list(lab = "ST04", new = "Table_ST04_LMM_ModelA_CompleteCase.xlsx",          old = "Supplementary-Table-4.xlsx"),
+  list(lab = "ST04", new = "Table_ST04_LMM_ModelA_AllParticipants.xlsx",       old = "Supplementary-Table-4.xlsx"),
   list(lab = "ST05", new = "Table_ST05_Wilcoxon_ComplianceComparison.xlsx",    old = "Supplementary-Table-5.xlsx"),
   list(lab = "ST06", new = "Table_ST06_LMM_ModelB_ComplianceInteraction.xlsx", old = "Supplementary-Table-6.xlsx"),
   list(lab = "ST07", new = "Table_ST07_Wilcoxon_PerProtocol.xlsx",             old = "Supplementary-Table-7.xlsx"),
   list(lab = "ST08", new = "Table_ST08_LMM_ModelC_PerProtocol.xlsx",           old = "Supplementary-Table-8.xlsx"),
-  list(lab = "ST10", new = "Table_ST10_Baseline_Predictors_Cessation.xlsx",    old = "Supplementary-Table-10.xlsx"),
+  list(lab = "ST10", new = "Table_ST10_Baseline_Associations_Cessation.xlsx",  old = "Supplementary-Table-10.xlsx"),
   list(lab = "ST11", new = "Table_ST11_RepeatedMeasures_Correlations.xlsx",    old = "Supplementary-Table-11.xlsx"))
 
 # the Nov 2026 tables use humanised statistic names (as make-supplementary-tables.R:

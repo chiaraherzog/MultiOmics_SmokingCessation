@@ -14,6 +14,7 @@ library(dplyr)
 library(gtsummary)
 library(gt)
 library(here)
+library(gtExtras)
 library(MultiAssayExperiment)
 here::i_am('st1.qmd')
 ```
@@ -90,9 +91,9 @@ et1 <- df |>
   gtsummary::add_p() |> 
   gtsummary::add_overall() |> 
   gtsummary::bold_labels() |> 
-  modify_header(update = all_stat_cols() ~"<b>{level}</b><br>n = {n}") |> 
-  modify_header(update = stat_0 ~ "<b>{level}</b><br><br>n = {n}") |> 
-  modify_header(update = p.value ~ "<b>P value</b>")
+  modify_header(all_stat_cols() ~"<b>{level}</b><br>n = {n}") |> 
+  modify_header(stat_0 ~ "<b>{level}</b><br><br>n = {n}") |> 
+  modify_header(p.value ~ "<b>P value</b>")
 
 
 et1 <- et1 |> 
@@ -153,8 +154,8 @@ et1b <- df |>
   gtsummary::add_p() |> 
   gtsummary::add_overall() |> 
   gtsummary::bold_labels() |> 
-  modify_header(update = all_stat_cols() ~"<b>{level}</b><br>n = {n}") |> 
-  modify_header(update = stat_0 ~ "<b>{level}</b><br><br>n = {n}")
+  modify_header(all_stat_cols() ~"<b>{level}</b><br>n = {n}") |> 
+  modify_header(stat_0 ~ "<b>{level}</b><br><br>n = {n}")
 
 et1b
 ```

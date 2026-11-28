@@ -23,7 +23,7 @@ here::i_am("helper-wilcoxon-tests.qmd")
 source(here("src/wilcoxon_tests.R"))
 ```
 
-This script is to run Wilcoxon tests for intention to treat and per protocol populations.
+This script is to run Wilcoxon tests on complete cases (completers) and for the per-protocol population.
 
 # Prepare variables to be included
 

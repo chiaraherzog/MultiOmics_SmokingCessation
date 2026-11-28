@@ -9,277 +9,303 @@ format:
 ---
 
 ```{r setup, include=F}
-knitr::opts_chunk$set(echo = T, message = F, warning = F, eval = F)
+knitr::opts_chunk$set(echo = T, message = F, warning = F, eval = T)
 ```
 
-
-```{r libs, eval = T}
+```{r libs}
 library(dplyr)
 library(ggplot2)
 library(here)
 library(MultiAssayExperiment)
 here::i_am('st10.qmd')
+
+# The tests are run once and saved to `results_file`; rendering this page only
+# loads the saved results. Set `recompute <- TRUE` (needs data/) to rerun them.
+results_file <- here("out/assoc.Rdata")
+recompute <- FALSE
+if (!file.exists(results_file)) recompute <- TRUE
 ```
 
-This page tests whether baseline features are associated with smoking cessation success and with the six-month change in buccal WID-SMK indices (Supplementary Table 10). The formatted table is built from `out/assoc.Rdata` by `2-supplementary-tables/make-supplementary-tables.R`.
+This page tests whether baseline (month 0) features of participants in the smoking cessation arm are associated with:
 
-# Three outcomes (success, lower compliance, dropout)
+| | Outcome at month 6 | Participants | Test (continuous / categorical feature) |
+|---|---|---|---|
+| i | Smoking cessation success: quit vs did not quit, where participants who dropped out are assumed to have continued smoking | all (n = 42) | Wilcoxon rank-sum / Fisher's exact |
+| i, completers | Smoking cessation success in completers only: quit vs continued smoking (sensitivity analysis of the dropout assumption) | completers (n = 24) | Wilcoxon rank-sum / Fisher's exact |
+| ii | Change in buccal WID-SMK (epithelial hypoM) | completers with M6 data | Spearman / Kruskal-Wallis |
+| iii | Change in buccal WID-SMK (proximal epithelial hyperM) | completers with M6 data | Spearman / Kruskal-Wallis |
+| iv | Change in blood WID-SMK (immune hypoM) | completers with M6 data | Spearman / Kruskal-Wallis |
 
-## Load data
+ASV-level microbiome features are excluded. P values are Bonferroni-adjusted within each outcome. Outcomes ii–iv can only be assessed in participants who completed the study, so dropouts enter outcome i only. Supplementary Table 10 is built from `out/assoc.Rdata` by `2-supplementary-tables/make-supplementary-tables.R`.
 
-Raw data are loaded.
+Two further analyses of the dropout assumption are shown on this page but not exported: (a) three groups (quit, continued smoking, dropout) and (b) dropout vs completed. Baseline characteristics by these groups are also in Supplementary Table 1.
 
-```{r getdata, eval = F}
-load("data/data_normalized.Rdata")
-load("src/vars.Rdata")
+# Compute (only when `recompute = TRUE`)
 
-df <- longForm(data[,data@colData$interventionId == 'S' & data@colData$visitId=='M0',], 
-                 colDataCols = c('interventionId', 'visitId', 'subjectId', 'compliance', 'smoking_py',
-                                 'dropout_date',
-                                 'cig_curr', 'mpstatrs',
-                                 'etoh_curr', 'etohu_curr',
-                                 'age_at_consent', 'intactcurr')) |> 
-  as.data.frame() |> 
-  dplyr::inner_join(dplyr::select(vars, x, assay), by = c("rowname" = "x",
-                                                          "assay" = "assay")) |> 
-  dplyr::mutate(mpstatrs = gsub("[*]", "", mpstatrs),
-                compliance = ifelse(is.na(dropout_date), compliance, 'dropout'),
-                x = paste0(assay, "_", rowname)) |> 
-  tidyr::pivot_wider(names_from = x,
-                     values_from = value,
-                     id_cols = c(interventionId, visitId, subjectId, compliance, smoking_py, cig_curr, dropout_date, mpstatrs, etoh_curr, age_at_consent, intactcurr))
+## Participants and baseline features
 
-outcome <- df |> 
-  dplyr::select(subjectId, compliance)
+```{r data, eval = recompute}
+load_mae <- function(file) { e <- new.env(); load(file, envir = e); e$data }
 
-features <- df |> 
-  dplyr::select(-c(compliance, subjectId, interventionId, visitId, dropout_date))
-```
-
-## Compute correlation
-
-```{r}
-pb <- txtProgressBar(min = 0, max = ncol(features), style = 3,
-                     width = 50)
-
-assoc <- lapply(1:ncol(features), function(j){
-  
-  setTxtProgressBar(pb, j)
-  
-  a <- features[,j][!is.na(features[,j])]
-  b <- as.factor(outcome$compliance)[!is.na(features[,j])]
-  
-  tryCatch(if(is.numeric(a)){
-    kruskal.test(a, b)$p.value
-  } else {
-    chisq.test(b, a)$p.value
-  }, error = function(e) {"NA"})
-  
-  
-})
-
-names(assoc) <- colnames(features)
-
-assoc_main <- as.data.frame(t(as.data.frame(assoc))) |> 
-  dplyr::filter(!is.na(V1) & V1 != 'NA')
-```
-
-## Plot
-
-```{r}
-assoc_main |> 
-  ggplot(aes(x = as.numeric(V1))) +
-  geom_histogram()
-```
-
-* Distribution of nominal P values across all baseline features (cessation outcome: higher compliance, lower compliance, dropout). No association survives Bonferroni correction.
-
-
-## Compute correlation: 2 groups
-
-```{r}
-outcome <- outcome |> 
-  dplyr::mutate(compliance = ifelse(compliance == 'dropout', 'lower compliance', compliance))
-
-pb <- txtProgressBar(min = 0, max = ncol(features), style = 3,
-                     width = 50)
-
-assoc <- lapply(1:ncol(features), function(j){
-  
-  setTxtProgressBar(pb, j)
-  
-  a <- features[,j][!is.na(features[,j])]
-  b <- as.factor(outcome$compliance)[!is.na(features[,j])]
-  
-  tryCatch(if(is.numeric(a)){
-    kruskal.test(a, b)$p.value
-  } else {
-    chisq.test(b, a)$p.value
-  }, error = function(e) {"NA"})
-  
-  
-})
-
-names(assoc) <- colnames(features)
-
-assoc_main2 <- as.data.frame(t(as.data.frame(assoc))) |> 
-  tibble::rownames_to_column('x') |> 
-  dplyr::filter(!is.na(V1) & V1 != 'NA')
-```
-
-## Plot
-
-```{r}
-assoc_main2 |> 
-  ggplot(aes(x = as.numeric(V1))) +
-  geom_histogram()
-```
-
-* Distribution of nominal P values with dropouts merged into the lower compliance group (sensitivity analysis; not exported).
-
-# Association with WID-SMK-proximal epithelial hyperM
-
-```{r}
-load("data/data_baseline_change.Rdata")
-
-outcome2 <- wideFormat(data['WID_SMK_proximal_epithelial_hyperM_corr_z',data@colData$interventionId == 'S' & data@colData$visitId=='M6','Composite methylation scores: buccal'],
-                       colDataCols = 'subjectId') |> 
-  as.data.frame() |> 
-  dplyr::rename(change = Composite.methylation.scores..buccal_WID_SMK_proximal_epithelial_hyperM_corr_z) |> 
-  dplyr::select(subjectId, change)
-
-# prediction of WID_smk change
-ids_complete <- outcome2$subjectId
-df2 <- features[match(ids_complete, df$subjectId),]
-
-pb <- txtProgressBar(min = 0, max = ncol(features), style = 3,
-                      width = 50)
- 
-assoc <- lapply(1:ncol(df2), function(j){
-   
-   setTxtProgressBar(pb, j)
-   
-   a <- df2[,j][!is.na(df2[,j])]
-   b <- outcome2$change[!is.na(df2[,j])]
-   
- tryCatch(if(is.numeric(a)){
-     cor.test(b, a, method = 'spearman')$p.value
-   } else {
-     kruskal.test(b, a)$p.value
-   }, error = function(e){"NA"})
- })
-
-names(assoc) <- colnames(df2)
- 
-assoc_cor <- as.data.frame(t(as.data.frame(assoc))) |> 
-   dplyr::filter(!is.na(V1) & V1 != 'NA')
-```
-
-```{r}
-assoc_cor |> 
-  ggplot(aes(x = V1)) +
-  geom_histogram()
-```
-
-# Association with WID-SMK epithelial hypoM
-
-```{r}
-outcome2 <- wideFormat(data['WID_SMK_epithelial_hypoM_corr_z',data@colData$interventionId == 'S' & data@colData$visitId=='M6','Composite methylation scores: buccal'],
-                       colDataCols = 'subjectId') |> 
-  as.data.frame() |> 
-  dplyr::rename(change = Composite.methylation.scores..buccal_WID_SMK_epithelial_hypoM_corr_z) |> 
-  dplyr::select(subjectId, change)
-
-# prediction of WID_smk change
-ids_complete <- outcome2$subjectId
-df2 <- features[match(ids_complete, df$subjectId),]
-
-pb <- txtProgressBar(min = 0, max = ncol(features), style = 3,
-                      width = 50)
- 
-assoc <- lapply(1:ncol(df2), function(j){
-   
-   setTxtProgressBar(pb, j)
-   
-   a <- df2[,j][!is.na(df2[,j])]
-   b <- outcome2$change[!is.na(df2[,j])]
-   
- tryCatch(if(is.numeric(a)){
-     cor.test(b, a, method = 'spearman')$p.value
-   } else {
-     kruskal.test(b, a)$p.value
-   }, error = function(e){"NA"})
- })
-
-names(assoc) <- colnames(df2)
-assoc <- assoc[!grepl("ASV", names(assoc))]
- 
-assoc_cor2 <- as.data.frame(t(as.data.frame(assoc))) |> 
-   dplyr::filter(!is.na(V1) & V1 != 'NA') |> 
-  dplyr::mutate(padj = p.adjust(V1))
-```
-
-```{r}
-assoc_cor2 |> 
-  ggplot(aes(x = V1)) +
-  geom_histogram()
-```
-
-
-# Extended Data Table
-
-```{r}
-assoc_main <- assoc_main |> tibble::rownames_to_column('feature') |> 
-  dplyr::filter(!grepl("ASV", feature)) |> 
-  dplyr::rename(p_Success = V1) |> 
-  dplyr::mutate(padj_Success = p.adjust(p_Success, method = 'bonferroni'))
-
-
-assoc_cor <- assoc_cor |> tibble::rownames_to_column('feature') |> 
-  dplyr::filter(!grepl("ASV", feature)) |> 
-  dplyr::rename(p_prox_epi_hyperM = V1) |> 
-  dplyr::mutate(padj_prox_epi_hyperM = p.adjust(p_prox_epi_hyperM, method = 'bonferroni'))
-
-assoc_cor2 <- assoc_cor2 |> tibble::rownames_to_column('feature') |> 
-  dplyr::filter(!grepl("ASV", feature)) |> 
-  dplyr::rename(p_epi_hypoM = V1) |> 
-  dplyr::mutate(padj_epi_hypoM = p.adjust(p_epi_hypoM, method = 'bonferroni'))
-
-
-assoc <- assoc_main |> 
-  dplyr::full_join(assoc_cor) |> 
-  dplyr::full_join(assoc_cor2)
-
-save(assoc, file = here("out/assoc.Rdata"))
-
-# Rename variables:
+dat <- load_mae(here("data/data_normalized.Rdata"))
 load(here("src/vars.Rdata"))
-vars <- vars |> 
-    dplyr::mutate(label = ifelse(!is.na(`second name`), `second name`, label))
-  
 
-assoc_clean <- assoc |> 
-  dplyr::mutate(feature = ifelse(grepl("smoking_py|cig_curr|mpstatrs|etoh_curr|age_at_consent|intactcurr", feature), paste0("Basic characteristics_", feature), feature)) |> 
-  tidyr::separate(feature, "_", into = c("assay", "x"),
-                  extra = 'merge') |> 
-  dplyr::select(-padj) |> 
-  dplyr::mutate(assay = gsub("[.][.]", ": ", assay),
-                assay = gsub("[.]", " ", assay)) |>
-  dplyr::left_join(dplyr::select(vars, x, assay, assay2, label), by = c('x' = 'x',
-                                        'assay' = 'assay')) |>
-          dplyr::mutate(variable = ifelse(!is.na(label), label, x),
-                        assay = ifelse(!is.na(assay2), assay2, assay)) |>
-          dplyr::select(-any_of(c("x", "label", "assay2"))) |> 
-  dplyr::relocate(assay, variable) |> 
-  dplyr::mutate(variable = case_when(variable == 'smoking_py' ~ 'Smoking pack years (at consent)',
-                                     variable == 'mpstatrs' ~ 'Menopause status (at consent)',
-                                     variable == 'age_at_consent' ~ 'Age (at consent)',
-                                     variable == 'cig_curr' ~ 'Cigarettes/d (at consent)',
-                                     variable == 'etoh_curr' ~ 'Alcohol use (y/n, at consent)',
-                                     variable == 'intactcurr' ~ 'Intense activity/week (at consent)',
-                                     TRUE ~ variable))
+# analysed features: the variable dictionary without ASV-level microbiome
+vars_test <- vars |>
+  dplyr::filter(!grepl("ASVs", assay)) |>
+  dplyr::distinct(x, assay)
 
-# Legacy export (pre-2026 numbering). The final Supplementary Table 10 is built from
-# out/assoc.Rdata by 2-supplementary-tables/make-supplementary-tables.R.
-# writexl::write_xlsx(assoc_clean, path = here("out/Supplementary-Table-9.xlsx"))
+m0 <- dat[, colData(dat)$interventionId == "S" & colData(dat)$visitId == "M0"]
+
+# intense activity per week -> hours (ordinal; rank-based tests only use the order)
+to_hours <- function(x) dplyr::case_when(x == "30 min" ~ 0.5,
+                                         x == "more than 7 h" ~ 7,
+                                         TRUE ~ suppressWarnings(as.numeric(sub(" h$", "", x))))
+
+baseline_chars <- c("age_at_consent", "smoking_py", "cig_curr", "mpstatrs", "etoh_curr", "intactcurr")
+
+participants <- as.data.frame(colData(m0)) |>
+  dplyr::transmute(subjectId,
+                   group = dplyr::case_when(!is.na(dropout_date) ~ "dropout",
+                                            compliance == "higher compliance" ~ "quit",
+                                            TRUE ~ "continued smoking"),
+                   group = factor(group, levels = c("quit", "continued smoking", "dropout")),
+                   age_at_consent, smoking_py,
+                   cig_curr = as.numeric(cig_curr),          # stored as text in colData
+                   mpstatrs = sub("[*]", "", mpstatrs),
+                   etoh_curr = dplyr::na_if(etoh_curr, "unknown"),
+                   intactcurr = to_hours(intactcurr))
+stopifnot(!anyDuplicated(participants$subjectId))
+
+omics <- longForm(m0[, , unique(vars_test$assay)], colDataCols = "subjectId") |>
+  as.data.frame() |>
+  dplyr::semi_join(vars_test, by = c(rowname = "x", assay = "assay")) |>
+  dplyr::filter(!is.na(value))
+stopifnot(!anyDuplicated(omics[c("subjectId", "assay", "rowname")]))
+
+# one row per feature; x = baseline values named by subjectId
+features <- dplyr::bind_rows(
+  tibble::tibble(assay = "Basic characteristics",
+                 variable_name = baseline_chars,
+                 x = lapply(baseline_chars, \(v) setNames(participants[[v]], participants$subjectId))),
+  omics |>
+    dplyr::group_by(assay, variable_name = rowname) |>
+    dplyr::summarise(x = list(setNames(value, subjectId)), .groups = "drop") |>
+    dplyr::arrange(match(paste(assay, variable_name), unique(paste(omics$assay, omics$rowname))))
+)
+```
+
+## Outcomes
+
+```{r outcomes, eval = recompute}
+by_id <- function(x, ids) setNames(x, ids)
+
+outcomes <- with(participants, list(
+  # i: dropouts assumed to have continued smoking
+  Success      = by_id(factor(ifelse(group == "quit", "quit", "did not quit"),
+                              levels = c("quit", "did not quit")), subjectId),
+  # i, completers only (exported sensitivity analysis)
+  Success_completers = by_id(droplevels(group[group != "dropout"]), subjectId[group != "dropout"]),
+  # further checks of the dropout assumption (page only)
+  three_groups = by_id(group, subjectId),
+  dropout      = by_id(factor(ifelse(group == "dropout", "dropout", "completed")), subjectId)
+))
+
+# ii-iv: change from baseline at month 6
+chg <- load_mae(here("data/data_baseline_change.Rdata"))
+m6_change <- function(assay, index) {
+  longForm(chg[index, colData(chg)$interventionId == "S" & colData(chg)$visitId == "M6", assay],
+           colDataCols = "subjectId") |>
+    as.data.frame() |>
+    dplyr::filter(!is.na(value)) |>
+    with(setNames(value, subjectId))
+}
+outcomes$epi_hypoM          <- m6_change("Composite methylation scores: buccal", "WID_SMK_epithelial_hypoM_corr_z")
+outcomes$prox_epi_hyperM    <- m6_change("Composite methylation scores: buccal", "WID_SMK_proximal_epithelial_hyperM_corr_z")
+outcomes$blood_immune_hypoM <- m6_change("Composite methylation scores: blood",  "WID_SMK_immune_hypoM_corr_z")
+```
+
+## Tests
+
+```{r tests, eval = recompute}
+# x = baseline feature, y = outcome (factor = groups, numeric = methylation change)
+test_assoc <- function(x, y) {
+  ok <- !is.na(x) & !is.na(y)
+  x <- x[ok]; y <- y[ok]
+  if (length(unique(x)) < 2) return(NA_real_)
+  tryCatch(suppressWarnings(
+    if (is.numeric(y)) {
+      if (is.numeric(x)) cor.test(x, y, method = "spearman")$p.value
+      else kruskal.test(y, factor(x))$p.value
+    } else {
+      y <- droplevels(y)
+      if (!is.numeric(x)) fisher.test(table(x, y))$p.value
+      else if (nlevels(y) == 2) wilcox.test(x ~ y)$p.value
+      else kruskal.test(x, y)$p.value
+    }), error = function(e) NA_real_)
+}
+
+run_tests <- function(y) vapply(features$x, \(x) test_assoc(unname(x[names(y)]), unname(y)), numeric(1))
+p <- lapply(outcomes, run_tests)
+
+# Supplementary Table 10 (outcomes i-iv)
+st10_outcomes <- c("Success", "Success_completers", "epi_hypoM", "prox_epi_hyperM", "blood_immune_hypoM")
+assoc <- dplyr::select(features, assay, variable_name)
+for (o in st10_outcomes) {
+  assoc[[paste0("p_", o)]]    <- p[[o]]
+  assoc[[paste0("padj_", o)]] <- p.adjust(p[[o]], method = "bonferroni")
+}
+assoc <- dplyr::filter(assoc, dplyr::if_any(dplyr::starts_with("p_"), ~ !is.na(.x)))
+
+# sensitivity analyses of outcome i (not exported)
+assoc_sensitivity <- dplyr::select(features, assay, variable_name)
+for (o in c("Success", "Success_completers", "three_groups", "dropout")) assoc_sensitivity[[paste0("p_", o)]] <- p[[o]]
+assoc_sensitivity <- dplyr::filter(assoc_sensitivity, !is.na(p_Success))
+
+st10_inputs <- list(participants = participants, features = features,
+                    outcomes = outcomes, date = Sys.Date())
+save(assoc, assoc_sensitivity, st10_inputs, file = results_file)
+```
+
+# Results
+
+```{r load}
+load(results_file)
+load(here("src/vars.Rdata"))
+labels <- vars |>
+  dplyr::mutate(label = dplyr::coalesce(`second name`, label)) |>
+  dplyr::distinct(variable_name = x, assay, label) |>
+  dplyr::bind_rows(tibble::tibble(
+    assay = "Basic characteristics",
+    variable_name = c("age_at_consent", "smoking_py", "cig_curr", "mpstatrs", "etoh_curr", "intactcurr"),
+    label = c("Age", "Smoking pack years", "Cigarettes/d", "Menopause status", "Alcohol use",
+              "Intense activity (h/week)")))
+add_label <- function(df) df |>
+  dplyr::left_join(labels, by = c("variable_name", "assay")) |>
+  dplyr::mutate(label = dplyr::coalesce(label, variable_name)) |>
+  dplyr::relocate(assay, label)
+
+analyses <- tibble::tribble(
+  ~outcome,             ~analysis,
+  "Success",            "i: quit vs did not quit (dropout = continued smoking)",
+  "Success_completers", "i, completers only: quit vs continued smoking",
+  "epi_hypoM",          "ii: change in buccal WID-SMK (epithelial hypoM)",
+  "prox_epi_hyperM",    "iii: change in buccal WID-SMK (proximal epithelial hyperM)",
+  "blood_immune_hypoM", "iv: change in blood WID-SMK (immune hypoM)",
+  "three_groups",       "not exported (a): quit vs continued smoking vs dropout",
+  "dropout",            "not exported (b): dropout vs completed")
+
+feature_x <- function(a, v) with(st10_inputs$features, x[[which(assay == a & variable_name == v)]])
+fmt_p <- function(df) dplyr::mutate(df, dplyr::across(dplyr::where(is.double), ~ signif(.x, 2)))  # counts are integers
+```
+
+Results computed on `r st10_inputs$date`.
+
+## Participants per analysis
+
+```{r groups}
+analyses |>
+  dplyr::mutate(participants = sapply(st10_inputs$outcomes[outcome], \(y)
+    if (is.factor(y)) paste(names(table(y)), table(y), sep = " = ", collapse = ", ")
+    else paste0("n = ", length(y)))) |>
+  dplyr::select(-outcome) |>
+  knitr::kable()
+```
+
+## Summary
+
+Number of nominally significant features compared with the number expected by chance (5% of features tested).
+
+```{r summary}
+all_p <- dplyr::full_join(
+  dplyr::select(assoc, assay, variable_name, dplyr::starts_with("p_")),
+  dplyr::select(assoc_sensitivity, assay, variable_name, p_three_groups, p_dropout),
+  by = c("assay", "variable_name"))
+
+analyses |>
+  dplyr::mutate(stats = lapply(outcome, \(o) {
+    pv <- all_p[[paste0("p_", o)]]
+    pv <- pv[!is.na(pv)]
+    tibble::tibble(tested = length(pv),
+                   `P < 0.05` = sum(pv < 0.05),
+                   expected = round(0.05 * length(pv)),
+                   `min P` = min(pv),
+                   `min Bonferroni` = min(p.adjust(pv, "bonferroni")),
+                   `min FDR` = min(p.adjust(pv, "BH")))
+  })) |>
+  tidyr::unnest(stats) |>
+  dplyr::select(-outcome) |>
+  fmt_p() |>
+  knitr::kable()
+```
+
+```{r histograms, fig.width = 9, fig.height = 5}
+all_p |>
+  tidyr::pivot_longer(dplyr::starts_with("p_"), names_to = "outcome", values_to = "p",
+                      names_prefix = "p_", values_drop_na = TRUE) |>
+  dplyr::left_join(analyses, by = "outcome") |>
+  dplyr::mutate(analysis = factor(analysis, levels = analyses$analysis)) |>
+  ggplot(aes(x = p)) +
+  geom_histogram(breaks = seq(0, 1, 0.05), fill = "grey60", colour = "white") +
+  facet_wrap(~ analysis, ncol = 4, labeller = label_wrap_gen(30)) +
+  labs(x = "Nominal P value", y = "Features") +
+  theme_bw(base_size = 9)
+```
+
+## Basic characteristics
+
+```{r basic}
+all_p |>
+  dplyr::filter(assay == "Basic characteristics") |>
+  add_label() |>
+  dplyr::select(label, dplyr::all_of(paste0("p_", analyses$outcome))) |>
+  fmt_p() |>
+  knitr::kable()
+```
+
+## Top features: cessation success (i)
+
+Twenty lowest P values for outcome i, with the P values of the dropout sensitivity analyses and group medians (quit / continued smoking / dropout) for continuous features.
+
+```{r top-success}
+grp <- with(st10_inputs$participants, setNames(group, subjectId))
+
+assoc_sensitivity |>
+  dplyr::slice_min(p_Success, n = 20, with_ties = FALSE) |>
+  dplyr::rowwise() |>
+  dplyr::mutate(medians = {
+    x <- feature_x(assay, variable_name)
+    if (is.numeric(x)) paste(signif(tapply(x, grp[names(x)], median, na.rm = TRUE), 3), collapse = " / ")
+    else NA_character_
+  }) |>
+  dplyr::ungroup() |>
+  add_label() |>
+  dplyr::select(-variable_name) |>
+  fmt_p() |>
+  knitr::kable()
+```
+
+## Top features: methylation change (ii–iv)
+
+Ten lowest P values per outcome, with the Spearman correlation coefficient (rho) for continuous features.
+
+```{r top-change, results = 'asis'}
+for (o in c("epi_hypoM", "prox_epi_hyperM", "blood_immune_hypoM")) {
+  y <- st10_inputs$outcomes[[o]]
+  assoc |>
+    dplyr::select(assay, variable_name, p = paste0("p_", o), padj = paste0("padj_", o)) |>
+    dplyr::slice_min(p, n = 10, with_ties = FALSE) |>
+    dplyr::rowwise() |>
+    dplyr::mutate(rho = {
+      x <- unname(feature_x(assay, variable_name)[names(y)])
+      if (is.numeric(x)) cor(x, y, method = "spearman", use = "complete.obs") else NA_real_
+    }) |>
+    dplyr::ungroup() |>
+    add_label() |>
+    dplyr::select(-variable_name) |>
+    fmt_p() |>
+    knitr::kable(caption = analyses$analysis[analyses$outcome == o]) |>
+    cat(sep = "\n")
+  cat("\n\n")
+}
 ```
