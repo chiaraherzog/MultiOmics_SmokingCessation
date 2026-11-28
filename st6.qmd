@@ -1,22 +1,37 @@
 ---
-title: "Wilcoxon tests (high compliance only) (ST6)"
+title: "Supplementary Table 6: Linear mixed-effects models (model b), compliance interaction"
 format:
   html:
     toc: true
 ---
 
-Supplementary Table 6 is the output of [Wilcoxon tests](helper-wilcoxon-tests.qmd) in high compliance individuals only (paired test).
+Supplementary Table 6 is the output of linear mixed-effects models run on all complete cases, with an interaction term for visitId and compliance in the [helper-lme](helper-lmm.qmd) script using the model `(value ~ age at consent + smoking pack years + visitId*compliance + (1|subjectId)`.
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = F, message = F, warning = F, eval = T)
 ```
 
-```{r}
+```{r libraries}
+library(dplyr)
 library(here)
-load(here("out/wilcoxon-tests.Rdata"))
-source(here("src/renameVarsWilcoxon.R"))
-wilcoxon_tests <- renameVarsWilcoxon(wilcoxon_tests)
-DT::datatable(wilcoxon_tests$`high compliance only` |> 
-                dplyr::filter(!is.na(p_M6)) |> 
-                dplyr::arrange(p_M6))
+here::i_am('st6.qmd')
+```
+
+
+```{r}
+load(here("out/out_lmm_factor.Rdata"))
+source(here("src/renameVarsLME.R"))
+out_lmm<- renameVarsLME(out_lmm)
+```
+
+```{r}
+DT::datatable(out_lmm[["Interaction model with packyears"]] |> 
+                dplyr::filter(!is.na(`p.value_visitIdM6:compliancehigher compliance`)) |> 
+                dplyr::arrange(`p.value_visitIdM6:compliancehigher compliance`) |> 
+                dplyr::select(assay, variable, `estimate_visitIdM4:compliancehigher compliance`,
+                              `estimate_visitIdM4:compliancehigher compliance`,
+                              `estimate_visitIdM6:compliancehigher compliance`,
+                              `p.value_visitIdM2:compliancehigher compliance`,
+                              `p.value_visitIdM4:compliancehigher compliance`,
+                              `p.value_visitIdM6:compliancehigher compliance`))
 ```

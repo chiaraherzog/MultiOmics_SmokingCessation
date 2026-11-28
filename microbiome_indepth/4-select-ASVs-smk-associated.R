@@ -2,7 +2,7 @@
 ## Prepare sequence, relabund. and tax data for plot relevant ASVs
 # 1. filter based on prevalence (in smokers control/all smoker participants)
 ## Threshold saliva 90%
-## Threshold saliva 50%
+## Threshold stool 50%
 # 2. filter prevalent ASVs that also are significantly associated with smoking 
 # test relative abundance using unpaired two-sample Wilcoxon test never smokers vs smokers baseline
 # write away sequences for phylogenetic tree
@@ -37,7 +37,7 @@ taxinfo_saliva <- ASVtable_saliva_extend %>%
 exp <- "Saliva microbiome: ASVs"
 load("../../data/data_raw.Rdata")
 
-abund_saliva <- as.data.frame(longFormat(data[,,exp])) %>%
+abund_saliva <- as.data.frame(longForm(data[,,exp])) %>%
   dplyr::mutate(sampleId = paste0(primary,"SM")) %>%
   dplyr::filter(sampleId %in% unique(c(pheno_saliva_extend$sampleId))) %>%
   pivot_wider(id_cols = rowname, names_from = sampleId, values_from = value) %>%
@@ -109,7 +109,7 @@ metadat2 <- pheno_saliva_extend %>%
 
 load("../../data/data_baseline_change.Rdata")
 
-abund_baseline_saliva <- as.data.frame(longFormat(data[,,exp])) %>%
+abund_baseline_saliva <- as.data.frame(longForm(data[,,exp])) %>%
   dplyr::mutate(sampleId = paste0(primary,"SM")) %>%
   dplyr::filter(sampleId %in% c(metadat2$sampleId)) %>%
   pivot_wider(id_cols = rowname, names_from = sampleId, values_from = value) %>%
@@ -162,7 +162,7 @@ taxinfo_stool <- ASVtable_stool_extend %>%
 exp <- "Stool microbiome: ASVs"
 load("../../data/data_raw.Rdata")
 
-abund_stool <- as.data.frame(longFormat(data[,,exp])) %>%
+abund_stool <- as.data.frame(longForm(data[,,exp])) %>%
   dplyr::mutate(sampleId = paste0(primary,"FM")) %>%
   dplyr::filter(sampleId %in% unique(c(pheno_stool_extend$sampleId))) %>%
   pivot_wider(id_cols = rowname, names_from = sampleId, values_from = value) %>%
@@ -234,7 +234,7 @@ metadat2 <- pheno_stool_extend %>%
 
 load("../../data/data_baseline_change.Rdata")
 
-abund_baseline_stool <- as.data.frame(longFormat(data[,,exp])) %>%
+abund_baseline_stool <- as.data.frame(longForm(data[,,exp])) %>%
   dplyr::mutate(sampleId = paste0(primary,"FM")) %>%
   dplyr::filter(sampleId %in% c(metadat2$sampleId)) %>%
   pivot_wider(id_cols = rowname, names_from = sampleId, values_from = value) %>%

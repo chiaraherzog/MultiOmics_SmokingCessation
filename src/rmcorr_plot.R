@@ -32,12 +32,13 @@ rmcorr_plot <- function(m1, m2, lab1, lab2){
       grepl("cytometry", assay) ~ "Flow cytometry: immune cells",
       grepl("magnetic", assay) & grepl("Saliva", assay) ~ "Saliva metabolome",
       grepl("magnetic", assay) & grepl("Urine", assay) ~ "Urine metabolome",
-      grepl("methylation", assay) & grepl("cervical", assay) ~ "Cervical methylation",
-      grepl("methylation", assay) & grepl("buccal", assay) ~ "Buccal methylation",
-      grepl("methylation", assay) & grepl("blood", assay) ~ "Blood methylation",
-      grepl("microbiome", assay) & grepl("Saliva", assay) ~ "Saliva microbiome",
-      grepl("microbiome", assay) & grepl("Stool", assay) ~ "Stool microbiome",
+      grepl("methylation", assay) & grepl("cervical", assay) ~ "Cervical methylation biomarkers",
+      grepl("methylation", assay) & grepl("buccal", assay) ~ "Buccal methylation biomarkers",
+      grepl("methylation", assay) & grepl("blood", assay) ~ "Blood methylation biomarkers",
+      grepl("microbiome", assay) & grepl("Saliva", assay) ~ "Oral microbiome",
+      grepl("microbiome", assay) & grepl("Stool", assay) ~ "Gut microbiome",
       grepl("composition", assay) ~ "Body composition",
+      grepl("Cotinine", assay) ~ "Urine metabolome",  # urine LC/MS cotinine; grouped as in the Fig 6b/c chord and network
       (grepl("exam", assay) & grepl("_fe|_fv|_sysbp|_diabp|_vo2max|_rel|_abs|_max", featureid)) | (grepl("sono", assay) & grepl("pwv|imt|plaque", featureid)) ~ "Functional clinical features")) 
   
   # Add colour
@@ -48,7 +49,9 @@ rmcorr_plot <- function(m1, m2, lab1, lab2){
   
   # Full label
   labels <- labels |> 
-    dplyr::mutate(label = paste0("<b>", name, "</b><br>(", assay, ")"))
+    dplyr::mutate(label = ifelse(grepl(">NA<", assay, fixed = TRUE),   # unmapped layer: no layer line
+                                 paste0("<b>", name, "</b>"),
+                                 paste0("<b>", name, "</b><br>(", assay, ")")))
   
   r <- paste0("r<sub><i>rm</i></sub>", " = ",
               format(mod$r, digits = 2),
@@ -74,7 +77,9 @@ rmcorr_plot <- function(m1, m2, lab1, lab2){
                         aesthetics = c('colour', 'fill')) +
     theme_bw() +
     theme(legend.position = 'none',
-          axis.title = element_markdown()) +
+          # ggplot2 >= 4: markdown must be set on the leaf elements, not the parent axis.title
+          axis.title.x = element_markdown(),
+          axis.title.y = element_markdown()) +
     labs(x = labels$label[1],
          y = labels$label[2]) +
     annotate('richtext', label = r,

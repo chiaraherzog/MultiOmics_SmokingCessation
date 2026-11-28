@@ -120,4 +120,4 @@ for (x in c("Basic model with packyears", "Interaction model with packyears", "H
 }
 ```
 
-See also extended data table pages ([ST3](st3.qmd), [ST5](st5.qmd), [ST7](st7.qmd)) and data portal.
+See also the supplementary table pages ([Supplementary Table 4](st4.qmd), [Supplementary Table 6](st6.qmd), [Supplementary Table 8](st8.qmd)) and the Tirol Lifestyle Atlas Data Portal.

@@ -1,8 +1,8 @@
 ---
-  title: "Microbiome (F5, S6)"
+title: "Microbiome (F5, S6, S7, ST9)"
 format:
   html:
-  toc: true
+    toc: true
 ---
   
 # Figures
@@ -11,17 +11,24 @@ format:
 
 ## Main figure 5
 
-![](figures-png/figure5.png)
+![](figures-png/Figure-5-Microbiome.png)
 
-## Supplementary Figure 5
+## Supplementary Figure 6
 
-![](figures-png/e5.png)
+![](figures-png/Figure-S6-Microbiome.png)
+
+## Supplementary Figure 7
+
+![](figures-png/Figure-S7-Microbiome-Taxa.png)
 
 
 :::
   
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = F, message = F, warning = F, eval = F)
+# output folders (panel PDFs by final figure) and anonymised participant ids for source data
+for (d in c("fig5", "s6", "s7")) dir.create(file.path("out/pdf", d), recursive = TRUE, showWarnings = FALSE)
+source("src/anonymise_ids.R")
 ```
 
 ```{r libs}
@@ -87,6 +94,12 @@ source("src/FDR_correct.R")
 source("src/plot_lmm_heatmap_fragmented_v3_microbiome.R")
 source("src/plot_lmm_heatmap_time_microbiome.R")
 
+### Figure 5 assembly ###----
+# each Figure 5 panel chunk stores its panel in fig5_panels; chunk assemble_fig5 puts them together
+source("src/assemble_figure.R")
+fig5_panels <- list()
+s6_panels <- list()  # same for Supplementary Figure 6 (chunk assemble_s6)
+
 ```
 
 ```{r}
@@ -112,14 +125,14 @@ pheno_stool_extend <- readRDS("./out/ctrl_group_microbiome/1-output/pheno_stool_
 
 # Overview detected taxa
 
-* Note for stool, 2 subjects with incomplete sample set (n=22 instead of 24)
+* Note for the gut microbiome (stool samples), 2 subjects with incomplete sample set (n=22 instead of 24)
 * Control group M0 samples from IF study arm, 24 women with lowest bmi and who have never smoked.
   
 ::: {.panel-tabset}
 
 ## Phyla
 
-a) saliva 
+a) oral microbiome
 
 ```{r}
 
@@ -128,7 +141,7 @@ plot_taxa_heatmap(ASVtable_saliva_extend, pheno_saliva_extend, "Phylum", NULL, 0
 ```
 
 
-b) stool
+b) gut microbiome
 
 ```{r}
 
@@ -140,7 +153,7 @@ plot_taxa_heatmap(ASVtable_stool_extend, pheno_stool_extend, "Phylum", NULL, 0, 
 
 * Only those with minimum relative abundance of 10%
 
-a) saliva 
+a) oral microbiome
 
 ```{r}
 
@@ -152,9 +165,13 @@ p
 
 ```{r ext_5a, eval = F}
 
-cairo_pdf("out/pdf/ext5a.pdf", width = 6, height = 2.5)
-print(p$plot)
+# legends below the heatmap: with them on the right, the long family names leave almost no width for the heatmap body
+draw_s6_heatmap <- function(x, newpage = TRUE) ComplexHeatmap::draw(x, newpage = newpage, merge_legend = TRUE,
+                                                                     heatmap_legend_side = "bottom", annotation_legend_side = "bottom")
+cairo_pdf("out/pdf/s6/s6a.pdf", width = 6, height = 3.4)
+draw_s6_heatmap(p$plot)
 dev.off()
+s6_panels$a <- store_panel(p$plot, function(x) draw_s6_heatmap(x, newpage = FALSE)) # for assemble_s6
 
 ```
 
@@ -169,7 +186,7 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 ```
 
 
-b) stool
+b) gut microbiome
 
 ```{r}
 p <- plot_taxa_heatmap(ASVtable_stool_extend, pheno_stool_extend, "Family", "Phylum", 10, "FM", cols, ctrl=TRUE)
@@ -179,9 +196,13 @@ p
 
 ```{r ext_5b, eval = F}
 
-cairo_pdf("out/pdf/ext5b.pdf", width = 6, height = 2.5)
-print(p$plot)
+# legends below the heatmap: with them on the right, the long family names leave almost no width for the heatmap body
+draw_s6_heatmap <- function(x, newpage = TRUE) ComplexHeatmap::draw(x, newpage = newpage, merge_legend = TRUE,
+                                                                     heatmap_legend_side = "bottom", annotation_legend_side = "bottom")
+cairo_pdf("out/pdf/s6/s6b.pdf", width = 6, height = 3.4)
+draw_s6_heatmap(p$plot)
 dev.off()
+s6_panels$b <- store_panel(p$plot, function(x) draw_s6_heatmap(x, newpage = FALSE)) # for assemble_s6
 
 ```
 
@@ -198,9 +219,9 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 
 # PCOA
 
-## Saliva
+## Oral microbiome
 
-Smoking cessation restores the oral microbiome?: <br>
+Oral microbiome beta-diversity in smokers versus never-smoker controls: <br>
   
   Overall results Permanova (9999 permutations): <br>
   
@@ -234,9 +255,10 @@ table1 <- summarize_permanova_aitchison(d)
 d0 <- amp_filter_samples(d,visitId %in% c("Never smoker (control)","M0"))
 d6 <- amp_filter_samples(d,visitId %in% c("Never smoker (control)","M6"))
 
-plotsM0 <- plotPcoa(d0, "M0", "Aitchison", "group", "", NULL, "Saliva - Aitchison distance \n control vs M0") 
+# orient: axis signs as in the published panels (control-group mean sign; PCoA signs are otherwise arbitrary)
+plotsM0 <- plotPcoa(d0, "M0", "Aitchison", "group", "", NULL, "Oral microbiome - Aitchison distance \n control vs M0", orient = c(pcoa1 = -1, pcoa2 = 1)) 
 plotsM0[[1]]<- plotsM0[[1]] + theme(legend.position = "bottom", legend.justification = "top", title = element_text(size = 9))
-plotsM6 <- plotPcoa(d6, "M6", "Aitchison", "group", "", NULL, "  \n control vs M6") 
+plotsM6 <- plotPcoa(d6, "M6", "Aitchison", "group", "", NULL, "  \n control vs M6", orient = c(pcoa1 = 1, pcoa2 = 1)) 
 plotsM6[[1]]<- plotsM6[[1]] + theme(legend.position = "bottom", legend.justification = "top", title = element_text(size = 9))
 
 p <- plotsM0[[1]] + plotsM6[[1]]
@@ -246,9 +268,10 @@ p
 
 ```{r main_5a, eval = F}
 
-cairo_pdf("out/pdf/5a.pdf", width = 4.5, height = 3.8)
+cairo_pdf("out/pdf/fig5/5a.pdf", width = 4.5, height = 3.8)
 print(p)
 dev.off()
+fig5_panels$a <- store_panel(p) # for assemble_fig5
 
 ```
 
@@ -271,7 +294,7 @@ pb_M0 <- plotsM0[[1]]$data %>%
   tidyr::pivot_longer(cols = c(pcoa1, pcoa2), names_to = "Principal_coordinate", values_to = "Value") %>%
   ggplot(aes(x = Principal_coordinate, y = Value, fill = varname)) +
   geom_boxplot() +
-  labs(fill = "", x = "", y = "", title = "Saliva - Aitchison distance \n control vs M0") +
+  labs(fill = "", x = "", y = "", title = "Oral microbiome - Aitchison distance \n control vs M0") +
   theme_minimal() +
   scale_fill_manual(values = cols_group) +
   theme(legend.position = "bottom",
@@ -308,9 +331,10 @@ p
 
 ```{r ext_5c, eval = F}
 
-cairo_pdf("out/pdf/ext5c.pdf", width = 4.5, height = 3.5)
+cairo_pdf("out/pdf/s6/s6c.pdf", width = 4.5, height = 3.5)
 print(p)
 dev.off()
+s6_panels$c <- store_panel(p) # for assemble_s6
 
 ```
 
@@ -323,14 +347,14 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/s6c.txt')
 ```
 
-## Stool
+## Gut microbiome
 
-Smoking has no significant effect on the stool microbiome beta-diversity: <br>
+Smoking has no significant effect on the gut microbiome beta-diversity: <br>
   
   Overall results Permanova (9999 permutations): <br>
   
-  * No significant difference between M0 samples from smokers and control group (p-value < 0.05)
-* No significant differences between control group, and different time points smokers and ex-smokers (p-value < 0.05)
+* No significant difference between M0 samples from smokers and control group (p-value ≥ 0.05)
+* No significant differences between control group, and different time points smokers and ex-smokers (p-value ≥ 0.05)
 
 ```{r}
 
@@ -351,9 +375,10 @@ table2 <- summarize_permanova_aitchison(d)
 d0 <- amp_filter_samples(d,visitId %in% c("Never smoker (control)","M0"))
 d6 <- amp_filter_samples(d,visitId %in% c("Never smoker (control)","M6"))
 
-plotsM0 <- plotPcoa(d0, "M0", "Aitchison", "group", "", NULL, "Stool - Aitchison distance \n control vs M0") 
+# orient: axis signs as in the published panels (control-group mean sign; PCoA signs are otherwise arbitrary)
+plotsM0 <- plotPcoa(d0, "M0", "Aitchison", "group", "", NULL, "Gut microbiome - Aitchison distance \n control vs M0", orient = c(pcoa1 = -1, pcoa2 = 1)) 
 plotsM0[[1]]<- plotsM0[[1]] + theme(legend.position = "bottom", legend.justification = "top", title = element_text(size = 9))
-plotsM6 <- plotPcoa(d6, "M6", "Aitchison", "group", "", NULL, "  \n control vs M6") 
+plotsM6 <- plotPcoa(d6, "M6", "Aitchison", "group", "", NULL, "  \n control vs M6", orient = c(pcoa1 = -1, pcoa2 = -1)) 
 plotsM6[[1]]<- plotsM6[[1]] + theme(legend.position = "bottom", legend.justification = "top", title = element_text(size = 9))
 
 p <- plotsM0[[1]] + plotsM6[[1]]
@@ -363,9 +388,10 @@ p
 
 ```{r main_5b, eval = F}
 
-cairo_pdf("out/pdf/5b.pdf", width = 4.5, height = 3.8)
+cairo_pdf("out/pdf/fig5/5b.pdf", width = 4.5, height = 3.8)
 print(p)
 dev.off()
+fig5_panels$b <- store_panel(p) # for assemble_fig5
 
 ```
 
@@ -385,7 +411,7 @@ pb_M0 <- plotsM0[[1]]$data %>%
   tidyr::pivot_longer(cols = c(pcoa1, pcoa2), names_to = "Principal_coordinate", values_to = "Value") %>%
   ggplot(aes(x = Principal_coordinate, y = Value, fill = varname)) +
   geom_boxplot() +
-  labs(fill = "", x = "", y = "", title = "Stool - Aitchison distance \n control vs M0") +
+  labs(fill = "", x = "", y = "", title = "Gut microbiome - Aitchison distance \n control vs M0") +
   theme_minimal() +
   scale_fill_manual(values = cols_group) +
   theme(legend.position = "bottom",
@@ -412,9 +438,10 @@ p
 
 ```{r ext_5d, eval = F}
 
-cairo_pdf("out/pdf/ext5d.pdf", width = 4.5, height = 3.5)
+cairo_pdf("out/pdf/s6/s6d.pdf", width = 4.5, height = 3.5)
 print(p)
 dev.off()
+s6_panels$d <- store_panel(p) # for assemble_s6
 
 ```
 
@@ -449,11 +476,11 @@ kable(table, format = "html", caption = "Aitchison distance - PERMANOVA") %>%
 
 ```{r ext_table, eval = F}
 
-table_print <- kable(table, format = "html", caption = "Supplementary Table 8. Overall and pair-wise permutational analysis of variance of the Aitchison distance for groups with different smoking status at baseline and months 2, 4 and 6 of the smoking cessation intervention.") %>%
+table_print <- kable(table, format = "html", caption = "Supplementary Table 9. Overall and pair-wise permutational analysis of variance of the Aitchison distance for groups with different smoking status at baseline and months 2, 4 and 6 of the smoking cessation intervention.") %>%
   kable_styling(bootstrap_options = "striped", full_width = FALSE) %>%
   column_spec(1, bold = TRUE)  # Make the first column bold
 
-kableExtra::save_kable(table_print, "figures-pdf/Extended_data_table8.pdf")
+kableExtra::save_kable(table_print, "figures-pdf/Supplementary_Table_9.pdf")
 
 ```
 
@@ -497,7 +524,7 @@ load("out/out_lmm_factor.Rdata")
 
 ### Higher compliance only with packyears
 
-#### Saliva
+#### Oral microbiome
 
 ```{r fig.width = 6, fig.height = 3.5}
 
@@ -521,9 +548,10 @@ p$plot
 
 ```{r ext_5e, eval = F}
 
-cairo_pdf("out/pdf/ext5e.pdf", width = 4.5, height = 1.5)
+cairo_pdf("out/pdf/s6/s6e.pdf", width = 4.5, height = 1.5)
 print(p$plot)
 dev.off()
+s6_panels$e <- store_panel(p$plot) # for assemble_s6
 
 ```
 
@@ -626,7 +654,7 @@ p
 
 ```{r ext_6a, eval = F}
 
-cairo_pdf("out/pdf/ext6a.pdf", width = 6, height = 4)
+cairo_pdf("out/pdf/s7/s7a.pdf", width = 6, height = 4)
 print(p)
 dev.off()
 
@@ -639,7 +667,7 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/s7a.txt')
 ```
 
-#### Stool
+#### Gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5}
 
@@ -663,9 +691,10 @@ p$plot
 
 ```{r ext_5f, eval = F}
 
-cairo_pdf("out/pdf/ext5f.pdf", width = 4.5, height = 1.5)
+cairo_pdf("out/pdf/s6/s6f.pdf", width = 4.5, height = 1.5)
 print(p$plot)
 dev.off()
+s6_panels$f <- store_panel(p$plot) # for assemble_s6
 
 ```
 
@@ -767,7 +796,7 @@ p
 
 ```{r ext_6b, eval = F}
 
-cairo_pdf("out/pdf/ext6b.pdf", width = 4, height = 3.5)
+cairo_pdf("out/pdf/s7/s7b.pdf", width = 4, height = 3.5)
 print(p)
 dev.off()
 
@@ -783,6 +812,40 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 
 :::
 
+## Assembly of Supplementary Figure 6
+
+* Replaces the Inkscape layout `figures-ai/Extended_Data_Fig5.svg`; needs the S6 panel chunks above (`ext_5a` to `ext_5f`) to have run
+* Layout as for Figure 5 (chunk `assemble_fig5`): `x`, `y` = top-left corner (mm from the top-left of the page); `w`, `h` = panel PDF size (in); `scale` = size on the page relative to that
+
+```{r assemble_s6}
+s6_w <- 180 # page size (mm)
+s6_h <- 142
+
+s6_layout <- tibble::tribble(
+  ~panel, ~x,    ~y,     ~w,    ~h,    ~scale,
+  "a",     4.0,   0.0,   6.00,  3.40,  0.57,
+  "b",    94.0,   0.0,   6.00,  3.40,  0.57,
+  "c",     4.0,  52.0,   4.50,  3.50,  0.68,
+  "d",    94.0,  52.0,   4.50,  3.50,  0.68,
+  "e",     4.0, 115.0,   4.50,  1.50,  0.68,
+  "f",    94.0, 115.0,   4.50,  1.50,  0.68
+)
+
+s6_letters <- tibble::tribble(
+  ~label, ~x,    ~y,
+  "a",     0.5,   4.0,
+  "b",    90.5,   4.0,
+  "c",     0.5,  56.0,
+  "d",    90.5,  56.0,
+  "e",     0.5, 119.0,
+  "f",    90.5, 119.0
+)
+
+assemble_figure(s6_panels, s6_layout, s6_letters, width = s6_w, height = s6_h,
+                pdf_file = here::here("figures-pdf/Figure-S6-Microbiome.pdf"),
+                png_file = here::here("figures-png/Figure-S6-Microbiome.png"), letter_size = 12)
+```
+
 ## Predicted MetaCyc
 
 ```{r}
@@ -791,7 +854,7 @@ load("archive/lmm_out/out_lmm_factor_March_2024.Rdata")
 ```
 
 * only rows with adjusted p-value < 0.05 are kept
-* top saliva, bottom stool
+* top oral microbiome, bottom gut microbiome
 
 ::: {.panel-tabset}
 
@@ -830,7 +893,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5, eval=F}
 
@@ -874,7 +937,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 1.5, eval = F}
 
@@ -918,7 +981,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5, eval =F}
 
@@ -962,7 +1025,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5, eval =F}
 
@@ -1005,7 +1068,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 1.5, eval =F}
 
@@ -1047,7 +1110,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 1.5, eval = F}
 
@@ -1074,7 +1137,7 @@ p
   
   * for the first four models only rows with adjusted p-value < 0.05 for the interaction term are kept
 * for the last two high compliance models only rows with adjust p-value < 0.05 (time terms) are kept
-* top saliva, bottom stool
+* top oral microbiome, bottom gut microbiome
 
 ::: {.panel-tabset}
 
@@ -1103,7 +1166,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5, eval=F}
 
@@ -1175,7 +1238,7 @@ dat1 <- dat1 %>%
 
 rm(tmp_p);invisible(gc())
 
-dat2 <- as.data.frame(longFormat(data[,,exp], colData = c("interventionId", "subjectId", "visitId",'compliance')))
+dat2 <- as.data.frame(longForm(data[,,exp], colData = c("interventionId", "subjectId", "visitId",'compliance')))
 dat2 <- dat2 %>%
   dplyr::filter(interventionId=='S' & !visitId %in% c("M12", "M18")) %>%
   dplyr::filter(!is.na(value))
@@ -1213,7 +1276,7 @@ dat1 <- dat1 %>%
 
 rm(tmp_p);invisible(gc())
 
-dat2 <- as.data.frame(longFormat(data[,,exp], colData = c("interventionId", "subjectId", "visitId",'compliance')))
+dat2 <- as.data.frame(longForm(data[,,exp], colData = c("interventionId", "subjectId", "visitId",'compliance')))
 dat2 <- dat2 %>%
   dplyr::filter(interventionId=='S' & !visitId %in% c("M12", "M18")) %>%
   dplyr::filter(!is.na(value))
@@ -1252,7 +1315,7 @@ rm(tmp_p);invisible(gc())
 
 pheno <- pheno_saliva_extend %>%
   dplyr::select(sampleId,group)
-dat2 <- as.data.frame(longFormat(data[,,exp], colData = c("interventionId", "subjectId", "visitId",'compliance')))
+dat2 <- as.data.frame(longForm(data[,,exp], colData = c("interventionId", "subjectId", "visitId",'compliance')))
 dat2 <- dat2 %>%
   mutate(sampleId = paste0(primary,"SM")) %>%
   dplyr::filter(sampleId %in% c(pheno$sampleId)) %>%
@@ -1265,7 +1328,7 @@ p
 
 ```
 
-* who is contributing?
+* Taxa contributing to the predicted enzyme abundances (PICRUSt2 stratified output):
   
 ```{r}
 
@@ -1354,7 +1417,7 @@ plot
 * Beside Peptococcus ASV, very low abundance and low prevelance!
   
   
-  * no results after FDR correction for stool
+  * no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 1.5, eval=F}
 
@@ -1393,7 +1456,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5, eval =F}
 
@@ -1432,7 +1495,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5, eval =F}
 
@@ -1470,7 +1533,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 1.5, eval =F}
 
@@ -1507,7 +1570,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 1.5, eval = F}
 
@@ -1531,7 +1594,7 @@ p
   
   * many eukaryote/human pathways, not too usefull
 * only rows with adjusted p-value < 0.05 are kept
-* top saliva, bottom stool
+* top oral microbiome, bottom gut microbiome
 
 ::: {.panel-tabset}
 
@@ -1557,7 +1620,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5, eval=F}
 
@@ -1601,7 +1664,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 1.5, eval = F}
 
@@ -1645,7 +1708,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5, eval =F}
 
@@ -1689,7 +1752,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5, eval =F}
 
@@ -1732,7 +1795,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 1.5, eval =F}
 
@@ -1774,7 +1837,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 1.5, eval = F}
 
@@ -1801,13 +1864,13 @@ p
   
   * for the first four models only rows with adjusted p-value < 0.05 for the interaction term are kept
 * for the last two high compliance models only rows with adjust p-value < 0.05 (time terms) are kept
-* top saliva, bottom stool
+* top oral microbiome, bottom gut microbiome
 
 ::: {.panel-tabset}
 
 ### Interaction model
 
-* again K03388-K03390 dihydromethanophenazine:CoB-CoM heterodisulfide reductase (methanogens)??
+* K03388-K03390: dihydromethanophenazine:CoB-CoM heterodisulfide reductase (methanogens)
   
 ```{r fig.width = 6, fig.height = 8}
 
@@ -1832,7 +1895,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5, eval=F}
 
@@ -1882,7 +1945,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 1.5, eval=F}
 
@@ -1932,7 +1995,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5, eval =F}
 
@@ -1974,7 +2037,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 3.5, eval =F}
 
@@ -2015,7 +2078,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 1.5, eval =F}
 
@@ -2055,7 +2118,7 @@ p
 
 ```
 
-* no results after FDR correction for stool
+* no results after FDR correction for the gut microbiome
 
 ```{r fig.width = 6, fig.height = 1.5, eval = F}
 
@@ -2088,12 +2151,12 @@ p
 * Selbal: forward selection algorithm for the identification of two groups of variables whose balance is most associated with the response variable
 * Note that zero's are replaced by a very small value
 
-## Taxa associated with smoking?
+## Taxa associated with smoking
 
 * training balance on M0 smoker versus control group
 * evaluating balance on all groups
 
-### Saliva families
+### Oral microbiome families
 
 ```{r}
 
@@ -2157,7 +2220,7 @@ p1 <-  tmp %>%
                                 label.y.npc = 0.93) +
       scale_fill_manual(values = cols_group, name = "", aesthetics = c('colour', 'fill')) +
       theme_bw() +
-      ylab('Microbiome smoking signature saliva') +
+      ylab('Oral microbiome smoking signature') +
       scale_y_continuous(position = "right") +
       xlab('') +
       theme(legend.position = 'none') +
@@ -2250,20 +2313,23 @@ p2 <-  dat3 %>%
     ylab('Change in relative abundance\nupon smoking cessation\n(higher compliance group)') +
     facet_wrap(~rowname) +
     theme(legend.position = 'none', 
-          strip.text = ggtext::element_markdown(),
+          strip.text.x = ggtext::element_markdown(),  # ggplot2 >= 4: markdown on the leaf elements
+          strip.text.y = ggtext::element_markdown(),
           strip.background = element_blank()) 
 ```
 
 ```{r main_5c, eval = F}
 
 
-cairo_pdf("out/pdf/5c1.pdf", width = 4, height = 2)
+cairo_pdf("out/pdf/fig5/5c_1.pdf", width = 4, height = 2)
 p1
 dev.off()
 
-cairo_pdf("out/pdf/5c2.pdf", width = 4, height = 2.5)
+cairo_pdf("out/pdf/fig5/5c_2.pdf", width = 4, height = 2.5)
 p2
 dev.off()
+fig5_panels$c1 <- store_panel(p1) # for assemble_fig5
+fig5_panels$c2 <- store_panel(p2)
 
 
 
@@ -2275,11 +2341,11 @@ out1 |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/5c.boxplots.txt')
 
 out2 <- p2$data |> 
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+  dplyr::mutate(id = anon_ids(subjectId, "5c.longitudinal")) |>
   dplyr::arrange(id) |> dplyr::select(-c(subjectId, primary))
 
-out2 |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/5c.longitudinal.txt')
+source(here::here("src/write_srcdata.R"))
+write_srcdata(out2, 'srcdata/5c.longitudinal.txt')
 ```
 
 ### Gut families
@@ -2346,7 +2412,7 @@ p1 <-  tmp %>%
                                 label.y.npc = 0.93) +
       scale_fill_manual(values = cols_group, name = "", aesthetics = c('colour', 'fill')) +
       theme_bw() +
-      ylab('Microbiome smoking signature stool') +
+      ylab('Gut microbiome smoking signature') +
       scale_y_continuous(position = "right") +
       xlab('') +
       theme(legend.position = 'none') +
@@ -2439,7 +2505,8 @@ p2 <-  dat3 %>%
     ylab('Change in relative abundance\nupon smoking cessation\n(higher compliance group)') +
     facet_wrap(~rowname) +
     theme(legend.position = 'none', 
-          strip.text = ggtext::element_markdown(),
+          strip.text.x = ggtext::element_markdown(),  # ggplot2 >= 4: markdown on the leaf elements
+          strip.text.y = ggtext::element_markdown(),
           strip.background = element_blank()) 
     
 
@@ -2449,13 +2516,15 @@ p2 <-  dat3 %>%
 ```{r main_5d, eval = F}
 
 
-cairo_pdf("out/pdf/5d1.pdf", width = 4, height = 2)
+cairo_pdf("out/pdf/fig5/5d_1.pdf", width = 4, height = 2)
 p1
 dev.off()
 
-cairo_pdf("out/pdf/5d2.pdf", width = 4, height = 2.5)
+cairo_pdf("out/pdf/fig5/5d_2.pdf", width = 4, height = 2.5)
 p2
 dev.off()
+fig5_panels$d1 <- store_panel(p1) # for assemble_fig5
+fig5_panels$d2 <- store_panel(p2)
 
 ```
 
@@ -2465,11 +2534,63 @@ out1 |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/5d.boxplots.txt')
 
 out2 <- p2$data |> 
-dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+dplyr::mutate(id = anon_ids(subjectId, "5d.longitudinal")) |>
   dplyr::arrange(id) |> dplyr::select(-c(subjectId, primary))
 
-out2 |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/5d.longitudinal.txt')
+source(here::here("src/write_srcdata.R"))
+write_srcdata(out2, 'srcdata/5d.longitudinal.txt')
+```
+
+### e/f) Smoking-associated ASVs and their recovery (cladograms)
+
+* Drawn by `microbiome_indepth/5-plot-abundance-smk-associated.R`, run in `out/trees_microbiome/` (ML trees from `5-align-ASV-MLtree.sh`);
+  the script writes `out/pdf/fig5/5e.pdf`, `5f.pdf` and the source data `srcdata/5e.txt`, `5f.txt` (+ `.tree.nwk`)
+* Italic taxon names, column call-outs and legends are drawn by the script (`finish_tree()`), no longer added by hand
+
+```{r trees_5ef}
+trees <- new.env()
+withr::with_dir(here::here("out/trees_microbiome"),
+                source(here::here("microbiome_indepth/5-plot-abundance-smk-associated.R"), local = trees))
+fig5_panels$e <- store_panel(trees$p_saliva) # for assemble_fig5
+fig5_panels$f <- store_panel(trees$p_stool)
+```
+
+### Assembly of Figure 5
+
+* Replaces the Inkscape layout `figures-ai/Figure5_microbiome.svg`; needs the panel chunks above (`main_5a`, `main_5b`, `main_5c`, `main_5d`, `trees_5ef`) to have run
+* Layout: one row per panel. `x`, `y` = top-left corner in mm from the top-left of the page; `w`, `h` = size the panel is drawn at (in, as its panel PDF);
+  `scale` = size on the page relative to that (text scales with it: 11 pt at 0.68 = 7.5 pt). To move or resize a panel, change its row and re-run this chunk.
+
+```{r assemble_fig5}
+fig5_w <- 180 # page size (mm)
+fig5_h <- 222
+
+fig5_layout <- tibble::tribble(
+  ~panel, ~x,    ~y,     ~w,    ~h,    ~scale,
+  "a",     4.0,   0.0,   4.50,  3.80,  0.68,
+  "b",    94.0,   0.0,   4.50,  3.80,  0.68,
+  "c1",    4.0,  67.6,   4.00,  2.00,  0.72,
+  "c2",    4.0, 104.2,   4.00,  2.50,  0.72,
+  "d1",   94.0,  67.6,   4.00,  2.00,  0.72,
+  "d2",   94.0, 104.2,   4.00,  2.50,  0.72,
+  "e",     4.0, 152.0,   5.512, 4.528, 0.60,  # 14 x 11.5 cm
+  "f",    94.0, 152.0,   5.512, 4.528, 0.60
+)
+
+# panel letters: left end of the baseline, mm from the top-left of the page
+fig5_letters <- tibble::tribble(
+  ~label, ~x,    ~y,
+  "a",     0.5,   4.5,
+  "b",    90.5,   4.5,
+  "c",     0.5,  72.0,
+  "d",    90.5,  72.0,
+  "e",     0.5, 155.6,
+  "f",    90.5, 155.6
+)
+
+assemble_figure(fig5_panels, fig5_layout, fig5_letters, width = fig5_w, height = fig5_h,
+                pdf_file = here::here("figures-pdf/Figure-5-Microbiome.pdf"),
+                png_file = here::here("figures-png/Figure-5-Microbiome.png"), letter_size = 12)
 ```
 
 ### Association changes across omics
@@ -2495,8 +2616,6 @@ plot <- df %>%
 plot
 
 ```
-
-* recovery of Tannerellaceae/Neisseriaceae reflects lack of score association between the omes?
 
 ```{r}
 
@@ -2721,7 +2840,7 @@ plot
 
 # Smoking-associated, prevalent ASVs: recovery/no recovery with smoking cessation
 
-* Filtered ASVs based on prevalence in full data set (threshold saliva 90%, treshold stool 50%)
+* Filtered ASVs based on prevalence in full data set (threshold oral microbiome 90%, gut microbiome 50%)
 * Tested association with smoking, Never smokers vs Smokers baseline (unpaired two-sample Wilcoxon test)
 * Plotted for this selected ASVs: <br>
 
@@ -2732,7 +2851,7 @@ plot
     - baseline change in relative abundance M6 no smoking cessation
     - significance change at M6 higher compliance individuals lmm model (corrected for smk_py)
     
-## Saliva
+## Oral microbiome
 
 ![](out/trees_microbiome/6-output/saliva_ggtree_edit.png)
 
@@ -2807,7 +2926,7 @@ p <- dat2 %>%
 
 ```{r ext_6c, eval = F}
 
-cairo_pdf("out/pdf/ext6c.pdf", width = 6, height = 5.5)
+cairo_pdf("out/pdf/s7/s7c.pdf", width = 6, height = 5.5)
 print(p)
 dev.off()
 
@@ -2820,7 +2939,7 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 
 ```
 
-## Stool
+## Gut microbiome
 
 ![](out/trees_microbiome/6-output/stool_ggtree_edit.png)
 
@@ -2889,7 +3008,7 @@ p <- dat2 %>%
 
 ```{r ext_6d, eval = F}
 
-cairo_pdf("out/pdf/ext6d.pdf", width = 4, height = 4)
+cairo_pdf("out/pdf/s7/s7d.pdf", width = 4, height = 4)
 print(p)
 dev.off()
 

@@ -2,7 +2,7 @@ project:
   type: website
 
 website:
-  title: 'TG repository: smoking cessation'
+  title: 'Smoking cessation study: analysis'
   back-to-top-navigation: true
   sidebar:
     style: "floating"
@@ -10,7 +10,7 @@ website:
     contents:
       - href: index.qmd
         text: 'Home'
-      - section: "Helper functions and prep"
+      - section: "Analyses (run over all variables)"
         contents:
           - helper-variance-decomposition.qmd
           - helper-corr-age-at-baseline.qmd
@@ -18,9 +18,11 @@ website:
           - helper-corr-spy.qmd
           - helper-wilcoxon-tests.qmd
           - helper-lmm.qmd
+          - helper-rmcorr.qmd
           - helper-immuneSMK.qmd
           - metabolome-anno.qmd
           - selbal.qmd
+          - mediation.qmd
           - mefisto.qmd
       - section: "Figures"
         contents:
@@ -28,25 +30,22 @@ website:
           - fig2-clin-imm.qmd
           - fig3-epi.qmd
           - fig4-metab.qmd
-          - fig5-microb-revised.qmd
+          - fig5-microb.qmd
           - fig6-integration.qmd
-      - section: "Tables"
+      - section: "Supplementary tables"
         contents:
           - st1.qmd
-          - st2.qmd
+          - epi_biomarkers.qmd
           - st3.qmd
           - st4.qmd
           - st5.qmd
           - st6.qmd
           - st7.qmd
-          - st9.qmd
+          - st8.qmd
           - st10.qmd
-          
+          - st11.qmd
+
 format:
   html:
     theme: cosmo
-    css: styles.css
     toc: true
-
-
-

@@ -11,11 +11,11 @@ format:
 
 ## Main figure 3
 
-![](figures-png/figure3.png)
+![](figures-png/Figure-3-Epigenetic.png)
 
-## Supplementary Figure 3
+## Supplementary Figure 4
 
-![](figures-png/e3.png)
+![](figures-png/Figure-S4-Epigenetic.png)
 
 :::
 
@@ -25,6 +25,9 @@ format:
 
 ```{r setup, include=T}
 knitr::opts_chunk$set(echo = F, message = F, warning = F, eval = F)
+# output folders (panel PDFs by final figure) and anonymised participant ids for source data
+for (d in c("fig3", "s4")) dir.create(file.path("out/pdf", d), recursive = TRUE, showWarnings = FALSE)
+source("src/anonymise_ids.R")
 ```
 
 ```{r libs}
@@ -298,7 +301,7 @@ combineHeatmaps <- function(pcHeatmap_cervical, pcHeatmap_buccal, pcHeatmap_bloo
   groups <- rep(c("cervical", "buccal", "blood"), each = 10)
   map <- apply(map, 2, function(t) ifelse(t < 0.05, t, NA))
 
-  labs = c('subjectId', 'visitId', 'time (linear)', 'compliance group', 'smoking pack years', "cigarettes p/d at baseline",
+  labs = c('Participant', 'Visit', 'time (linear)', 'compliance group', 'smoking pack years', "cigarettes p/d at baseline",
            'menopausal status', 'age (at consent)', 'BMI (at consent)', 'current alcohol units/wk', 'dietary pattern', 'immune cell prop.','neutrophil prop.')
            
   p <- Heatmap(-log10(map),
@@ -344,21 +347,29 @@ save(pc_blood, pc_buccal, pc_cervical,
 load(here("out/pc-heatmap-epi.Rdata"))
 load(here("out/pcs-epi.Rdata"))
 
+# the saved heatmap predates the Participant/Visit row labels set in combineHeatmaps() above;
+# relabel it here so the panel can be redrawn without reloading the beta matrix
+new_labs <- dplyr::recode(p@row_names_param$labels, subjectId = "Participant", visitId = "Visit")
+p@row_names_param$labels <- new_labs
+assign("value", new_labs, envir = p@row_names_param$anno@var_env)  # the drawn text
+
 draw(p)
 ```
 
 ```{r print.pca, eval = F}
-cairo_pdf(here("out/pdf/3a.pdf"),
+cairo_pdf(here("out/pdf/fig3/3a.pdf"),
           width = 6.25, height = 2.75)
 draw(p)
 dev.off()
 ```
 
 ```{r sourcedata.pca}
-out <- p@matrix
-
-out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/3a.txt')
+source(here::here("src/write_srcdata.R"))
+out <- p@matrix   # -log10(P); NA = P >= 0.05
+# PC1-PC10 repeat for each tissue (column order = cervical, buccal, blood; see combineHeatmaps)
+colnames(out) <- paste0(rep(c("cervical", "buccal", "blood"), each = 10), "_", colnames(out))
+rownames(out) <- p@row_names_param$labels
+write_srcdata(out, 'srcdata/3a.txt', rownames = "covariate")
 ```
 
 ### b) ic changes
@@ -374,15 +385,17 @@ ic_tissues <- plot_tissue_comparison(dat_cerv = df_change_cerv,
 ```
 
 ```{r print.icchanges, eval = F}
-cairo_pdf(here("out/pdf/3b.pdf"), width = 3.75, height = 2.75)
+cairo_pdf(here("out/pdf/fig3/3b.pdf"), width = 3.75, height = 2.75)
 print(ic_tissues)
 dev.off()
 ```
 
 ```{r}
-out <- ic_tissues$data |> 
-  dplyr::select(sampletype, rowname, value, subjectId, visitId) |> 
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+out <- ic_tissues$data |>
+  dplyr::select(sampletype, rowname, value, subjectId, visitId) |>
+  # sampletype carries plot linebreaks; unquoted \n would split rows in the TSV
+  dplyr::mutate(sampletype = gsub("\n", " ", sampletype)) |>
+  dplyr::mutate(id = anon_ids(subjectId, "3b")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
@@ -588,7 +601,7 @@ p <- draw(plots$buccal$plot + plots$cervical$plot + plots$blood$plot)
 ```
 
 ```{r print.sharedheatmap, eval = F}
-cairo_pdf(here("out/pdf/3c_revised2.pdf"), width = 9.5, height = 4.75)
+cairo_pdf(here("out/pdf/fig3/3c.pdf"), width = 9.5, height = 4.75)
 print(p)
 dev.off()
 ```
@@ -648,7 +661,7 @@ indices <- c("buccal_WID_SMK_proximal_epithelial_hyperM_corr_z",
 
 ```{r epi_hypoM, fig.width = 8, fig.height = 6.5, eval = F}
 index = indices[2]
-ylab = '<b>WID-SMK, epithelial hypoM</b><br><b style="color:#48a0af">buccal</b><br>(scaled and corrected)'
+ylab = '<b>WID-SMK (epithelial hypoM)</b><br><b style="color:#48a0af">buccal</b><br>(scaled and corrected)'
 
 dat <- df |> 
   dplyr::filter(rowname %in% index)
@@ -727,7 +740,7 @@ e <- paired_longitudinal_compliance(df_change_buccal,
 ```{r plot.smk.hypo, eval = F}
 p <- (d | e) + plot_layout(widths = c(0.9, 1.3))
 
-cairo_pdf(here("out/pdf/3de.pdf"), width = 5.5, height = 4.25)
+cairo_pdf(here("out/pdf/fig3/3d-e.pdf"), width = 5.5, height = 4.25)
 print(p)
 dev.off()
 ```
@@ -739,7 +752,7 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/3d.txt')
 
 out <- e$data |> dplyr::select(compliance, visitId, subjectId, value) |> 
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+  dplyr::mutate(id = anon_ids(subjectId, "3e")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
@@ -750,7 +763,7 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 
 ```{r fig.width = 8, fig.height = 6.5, eval = F}
 index = indices[1]
-ylab = '<b>WID-SMK, proximal epithelial hyperM</b><br><b style="color:#48a0af">buccal</b><br>(scaled and corrected)'
+ylab = '<b>WID-SMK (proximal epithelial hyperM)</b><br><b style="color:#48a0af">buccal</b><br>(scaled and corrected)'
 
 dat <- df |> 
   dplyr::filter(rowname %in% index)
@@ -829,7 +842,7 @@ g <- paired_longitudinal_compliance(df_change_buccal,
 ```{r plot.smk.proxhyperM, eval = F}
 p <- (f | g) + plot_layout(widths = c(0.9, 1.3))
 
-cairo_pdf(here("out/pdf/3fg.pdf"), width = 5.5, height = 4.25)
+cairo_pdf(here("out/pdf/fig3/3f-g.pdf"), width = 5.5, height = 4.25)
 print(p)
 dev.off()
 ```
@@ -839,18 +852,18 @@ out <- f$data |> dplyr::select(type, value)
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/3f.txt')
 
-out <- g$data |> dplyr::select(compliance, visitId, subjectId, value) |> dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+out <- g$data |> dplyr::select(compliance, visitId, subjectId, value) |> dplyr::mutate(id = anon_ids(subjectId, "3g")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/3g.txt')
 ```
 
-### h/i) cervical distal immune hypoM
+### h/i) cervical distal epithelial hyperM
 
 ```{r fig.width = 8, fig.height = 6.5, eval = F}
 index = indices[11]
-ylab = '<b>WID-SMK, distal epithelial hyperM</b><br><b style="color:#bd647d">cervical</b><br>(scaled and corrected)'
+ylab = '<b>WID-SMK (distal epithelial hyperM)</b><br><b style="color:#bd647d">cervical</b><br>(scaled and corrected)'
 
 dat <- df |> 
   dplyr::filter(rowname %in% index)
@@ -920,7 +933,7 @@ k <- dat |>
                              size = 3)
 
 k
-l <- paired_longitudinal_compliance(df_change_blood,
+l <- paired_longitudinal_compliance(df_change_cerv,
                                variable = gsub("cervical_", "", index),
                                p = 'p.signif',
                                ylab = paste0("<b>∆</b> ", ylab)) +
@@ -930,7 +943,7 @@ l <- paired_longitudinal_compliance(df_change_blood,
 ```{r plot.smk.cerv, eval = F}
 p <- (k | l) + plot_layout(widths = c(0.9, 1.3))
 
-cairo_pdf(here("out/pdf/3hi.pdf"), width = 5.5, height = 4.25)
+cairo_pdf(here("out/pdf/fig3/3h-i.pdf"), width = 5.5, height = 4.25)
 print(p)
 dev.off()
 ```
@@ -940,18 +953,18 @@ out <- k$data |> dplyr::select(type, value)
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/3h.txt')
 
-out <- l$data |> dplyr::select(compliance, visitId, subjectId, value) |> dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+out <- l$data |> dplyr::select(compliance, visitId, subjectId, value) |> dplyr::mutate(id = anon_ids(subjectId, "3i")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/3i.txt')
 ```
 
-### k/l) blood immune hypoM
+### j/k) blood immune hypoM
 
 ```{r fig.width = 8, fig.height = 6.5, eval = F}
 index = indices[5]
-ylab = '<b>WID-SMK, immune hypoM</b><br><b style="color:#1b69a1">blood</b><br>(scaled and corrected)'
+ylab = '<b>WID-SMK (immune hypoM)</b><br><b style="color:#1b69a1">blood</b><br>(scaled and corrected)'
 
 dat <- df |> 
   dplyr::filter(rowname %in% index)
@@ -1030,7 +1043,7 @@ i <- paired_longitudinal_compliance(df_change_blood,
 ```{r plot.smk.imm, eval = F}
 p <- (h | i) + plot_layout(widths = c(0.9, 1.3))
 
-cairo_pdf(here("out/pdf/3kl.pdf"), width = 5.5, height = 4.25)
+cairo_pdf(here("out/pdf/fig3/3j-k.pdf"), width = 5.5, height = 4.25)
 print(p)
 dev.off()
 ```
@@ -1038,13 +1051,13 @@ dev.off()
 ```{r sourcedata.smk.imm}
 out <- h$data |> dplyr::select(type, value)
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/3k.txt')
+                   file = 'srcdata/3j.txt')
 
-out <- i$data |> dplyr::select(compliance, visitId, subjectId, value) |> dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+out <- i$data |> dplyr::select(compliance, visitId, subjectId, value) |> dplyr::mutate(id = anon_ids(subjectId, "3k")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/3l.txt')
+                   file = 'srcdata/3k.txt')
 ```
 
 <!-- ### m) AgeAccelGrimV2 (not shown after revision) -->
@@ -1097,7 +1110,8 @@ screeplot <- scree |>
     geom_col(fill = cols[1]) +
   theme_bw() +
   theme(axis.text.x = element_text(angle = 90,hjust = 1),
-        title = element_markdown(size = 8),
+        title = element_text(size = 8),
+        plot.title = element_markdown(size = 8),  # ggplot2 >= 4: markdown must be set on the leaf element
         axis.ticks.x = element_blank(),
         panel.grid = element_blank()) +
   scale_y_continuous(expand = c(0, 0)) +
@@ -1109,7 +1123,7 @@ screeplot <- scree |>
 ```
 
 ```{r print.scree, eval = F}
-cairo_pdf(here("out/pdf/e3a.pdf"), width = 3.35, height = 2.5)
+cairo_pdf(here("out/pdf/s4/s4a.pdf"), width = 3.35, height = 2.5)
 print(screeplot)
 dev.off()
 ```
@@ -1155,7 +1169,7 @@ b <- pc_ic |>
 
 
 ```{r print.pcas, eval = F}
-cairo_pdf(here("out/pdf/e3b.pdf"), width = 6, height = 3)
+cairo_pdf(here("out/pdf/s4/s4b.pdf"), width = 6, height = 3)
 print(b)
 dev.off()
 ```
@@ -1253,7 +1267,7 @@ smk.val <- df |>
 ```
 
 ```{r print.smk.val, eval = F}
-cairo_pdf(here("out/pdf/e3c.pdf"), width = 6, height = 6.5)
+cairo_pdf(here("out/pdf/s4/s4c.pdf"), width = 6, height = 6.5)
 print(smk.val)
 dev.off()
 ```
@@ -1355,7 +1369,7 @@ p <- Heatmap(as.matrix(m[,3:5]),
 ```
 
 ```{r print.dose.heatmap, eval = F}
-cairo_pdf(here("out/pdf/e3d.pdf"), width = 4.5, height = 4)
+cairo_pdf(here("out/pdf/s4/s4d.pdf"), width = 4.5, height = 4)
 print(p)
 dev.off()
 ```
@@ -1379,7 +1393,8 @@ comp <- out_lmm$`Interaction model with packyears` |>
 
 labels <- time |> 
   dplyr::select(x = x) |> 
-  dplyr::mutate(label = gsub("blood_", "", x))
+  dplyr::mutate(label = gsub("blood_", "", x)) |> 
+  dplyr::mutate(label = dplyr::recode(label, "DNAmGrimAgeV2" = "GrimAge (V2)"))  # harmonised clock name (plan 0.8)
 
 heatmap <- plot_lmm_heatmap_v3(lmm_data_time = time,
                                lmm_data_compliance = comp,
@@ -1395,7 +1410,7 @@ heatmap <- plot_lmm_heatmap_v3(lmm_data_time = time,
 ```
 
 ```{r print.grimmodules, eval = F}
-cairo_pdf(here("out/pdf/e3e.pdf"), width = 4.25, height = 3.75)
+cairo_pdf(here("out/pdf/s4/s4e.pdf"), width = 4.25, height = 3.75)
 draw(heatmap$plot)
 dev.off()
 ```
@@ -1433,7 +1448,7 @@ c <- plotSMKReplacement_T(df_change_buccal,
 
 
 ```{r print.timing, eval = F}
-cairo_pdf(here("out/pdf/e3f.pdf"), width = 9.5, height = 3)
+cairo_pdf(here("out/pdf/s4/s4f.pdf"), width = 9.5, height = 3)
 print((a|b|c) + plot_layout(guides = 'collect'))
 dev.off()
 ```
@@ -1441,21 +1456,21 @@ dev.off()
 ```{r sourcedata.relative}
 out <- a$data|> dplyr::select(rowname, subjectId, value, nic_replacement, t_relative) |> 
   dplyr::arrange(value) |> 
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+  dplyr::mutate(id = anon_ids(subjectId, "s4f.blood.imm.hypoM")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/s4f.blood.imm.hypoM.txt')
 
 out <- b$data|>  dplyr::select(rowname, subjectId, value, nic_replacement, t_relative) |> 
   dplyr::arrange(value) |> 
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+  dplyr::mutate(id = anon_ids(subjectId, "s4f.buccal.epi.hypoM")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/s4f.buccal.epi.hypoM.txt')
 
 out <- c$data|>  dplyr::select(rowname, subjectId, value, nic_replacement, t_relative) |> 
   dplyr::arrange(value) |> 
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+  dplyr::mutate(id = anon_ids(subjectId, "s4f.buccal.prox.epi.hyperM")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/s4f.buccal.prox.epi.hyperM.txt')

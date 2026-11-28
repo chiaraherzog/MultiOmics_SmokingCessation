@@ -66,7 +66,7 @@ pc_microbiomes <- function(df_raw_wide,features,vegan_trans, n_pc, sampletype, l
                                                col.var = "black") +
     theme_bw() +
     theme(aspect.ratio = 1) +
-    guides(fill = element_blank()) +
+    guides(fill = "none") +  # ggplot2 >= 4: element_blank() is not a guide
     scale_colour_manual(name = 'month',
                         values = cols[c(2, 1, 4, 5)],
                         aesthetics = c('fill', 'colour')) +
@@ -192,7 +192,7 @@ pc_microbiomes2 <- function(df_raw_wide,features,vegan_trans, n_pc, sampletype, 
                                                col.var = "black") +
     theme_bw() +
     theme(aspect.ratio = 1) +
-    guides(fill = element_blank()) +
+    guides(fill = "none") +  # ggplot2 >= 4: element_blank() is not a guide
     scale_colour_manual(name = '',
                         values = cols_group,
                         aesthetics = c('fill', 'colour')) +

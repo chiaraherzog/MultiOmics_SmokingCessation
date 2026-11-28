@@ -178,7 +178,7 @@ plot_lmm_heatmap_v4 <- function(lmm_data_time,
     border = T
   )
   
-  full_df <- cbind(tmp$x,
+  full_df <- cbind(feature = tmp$x,
                    tmp[,ind_est], tmp[,ind_p])
   
   out <- list(val = tmp[,ind_est],

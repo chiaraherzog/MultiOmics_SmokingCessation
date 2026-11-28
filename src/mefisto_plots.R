@@ -368,9 +368,15 @@ mefisto_plot_weights <- function(w_f, factor_select, n_feat, map_tcs_path, map_w
     dplyr::arrange(desc(abs(value))) %>% 
     dplyr::slice(1:n_feat)
   
-  # fix feature names
-  tmp$label <- gsub(".*_", "", tmp$feature)
-  tmp$feature <- gsub("_[^_]*$", "", tmp$feature)
+  # fix feature names: MOFA appends "_<view name>" only to feature names that occur in several
+  # views (e.g. "mCigarette_Composite methylation scores: blood"); unique names have no suffix.
+  # Strip the suffix only when it is a view name (view names contain a space or colon), otherwise
+  # real name parts such as "_z", "_adj" or "_age" were cut off and the label lookup failed.
+  # (MOFA returns feature/view as factors: convert first, ifelse() would return the integer codes)
+  feat <- as.character(tmp$feature)
+  has_view_suffix <- grepl("_[^_]*[ :][^_]*$", feat)
+  tmp$label <- ifelse(has_view_suffix, gsub(".*_", "", feat), as.character(tmp$view))
+  tmp$feature <- ifelse(has_view_suffix, gsub("_[^_]*$", "", feat), feat)
   
   ## FCT data
   map_tcs = readRDS(map_tcs_path) %>% dplyr::rename(feature_new = feature,feature = featureId_mefisto)
@@ -398,6 +404,12 @@ mefisto_plot_weights <- function(w_f, factor_select, n_feat, map_tcs_path, map_w
   ## paste label back, avoiding ggplot complaining about duplicate labels
   tmp$feature <- paste0(tmp$feature,"_",tmp$label)
   
+  # display convention: community-anchored microbiome view names (MAE keys stay Stool/Saliva)
+  tmp$view <- sub("^Stool microbiome", "Gut microbiome", tmp$view)
+  tmp$view <- sub("^Saliva microbiome", "Oral microbiome", tmp$view)
+  tmp$view <- sub("^Composite methylation scores: (.*)$", "\\1 methylation biomarkers", tmp$view)
+  tmp$view <- sub("^([a-z])", "\\U\\1", tmp$view, perl = TRUE)  # sentence case
+
   # fix order
   tmp <- tmp %>% arrange(view)
   tmp$feature <- factor(tmp$feature, levels = c(tmp$feature))

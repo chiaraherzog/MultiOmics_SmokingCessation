@@ -4,7 +4,7 @@ featureCorrelation_absolute <- function(data,
                                         x, y,
                                         corMethod = 'pearson'){
   
-  tmp <- longFormat(data[,data$visitId == visit & data$interventionId != 'S', experiments]) |> 
+  tmp <- longForm(data[,data$visitId == visit & data$interventionId != 'S', experiments]) |> 
     as.data.frame() |> 
     dplyr::mutate(feature = paste0(assay, "_", rowname)) |> 
     dplyr::filter(grepl(paste0(c(x, y), collapse = "|"), feature, ignore.case = T)) |> 

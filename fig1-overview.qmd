@@ -14,11 +14,11 @@ format:
 
 ## Main figure 1
 
-![](figures-png/figure1.png)
+![](figures-png/Figure-1-Overview.png)
 
 ## Supplementary Figure 1
 
-![](figures-png/e1.png)
+![](figures-png/Figure-S1-PCA-age-smoking.png)
 
 :::
 
@@ -28,6 +28,9 @@ format:
 
 ```{r setup, include=T}
 knitr::opts_chunk$set(echo = T, message = F, warning = F, eval = F)
+# output folders (panel PDFs by final figure) and anonymised participant ids for source data
+for (d in c("fig1", "s1")) dir.create(file.path("out/pdf", d), recursive = TRUE, showWarnings = FALSE)
+source("src/anonymise_ids.R")
 ```
 
 ```{r libs, eval = F}
@@ -57,7 +60,7 @@ fill = 'grey70'
 
 ```{r paths, eval = F}
 here::i_am("fig1-overview.qmd")
-db_path <- fs::path_expand("~/Dropbox/")
+db_path <- fs::path_expand("~/Dropbox-EUTOPSTeam/Chiara Herzog/")
 ```
 
 ```{r}
@@ -154,7 +157,7 @@ print(apt)
 ```
 
 ```{r print.apt, eval = F}
-cairo_pdf(here("out/pdf/1b.pdf"),
+cairo_pdf(here("out/pdf/fig1/1a.pdf"),
           width = 5,
           height = 2.5)
 plot(apt)
@@ -165,7 +168,7 @@ dev.off()
 out <- appointments |>
   dplyr::filter(interventionId == "S" & !visitId %in% c("M12", "M18")) |>
   dplyr::select(subjectId, visitId, t, visitType, dropout) |>
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+  dplyr::mutate(id = anon_ids(subjectId, "1a")) |>
   dplyr::select(-subjectId) |> 
   dplyr::arrange(id)
 
@@ -179,7 +182,7 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 
 ```{r}
 cols2 <- c("#1b69a1","#5f70a8", "#826c9b", "#bd647d", "#ec6669", "#f39668", "#71b5a9", "#5f70a8")
-names(cols2) <- c("blood", "buccal", "saliva", "cervical", "urine", "faecal", "skin", "clinical")
+names(cols2) <- c("blood", "buccal", "saliva", "cervical", "urine", "stool", "skin", "clinical")
 
 load(here("data/data_raw.Rdata"))
 data_baseline_m6 <- data[,data$interventionId == "S" & !data$visitId %in% c("M12", "M18"),]
@@ -215,7 +218,7 @@ blood_h <- make_assay_df(data_baseline_m6, 'Blood haemogram', 'blood', 'routine 
 flow <- make_assay_df(data_baseline_m6, 'Flow cytometry: white blood cell staining', 'blood', 'immune profiling')
 saliva_nmr <- make_assay_df(data_baseline_m6, 'Saliva nuclear magnetic resonance', 'saliva', 'nmr')
 urine_nmr <- make_assay_df(data_baseline_m6, 'Urine nuclear magnetic resonance', 'urine', 'nmr')
-faecal_microb <- make_assay_df(data_baseline_m6, 'Stool microbiome: families', 'faecal', 'microbiome')
+stool_microb <- make_assay_df(data_baseline_m6, 'Stool microbiome: families', 'stool', 'microbiome')
 saliva_microb <- make_assay_df(data_baseline_m6, 'Saliva microbiome: families', 'saliva', 'microbiome')
 skin <- make_assay_df(data_baseline_m6, 'Skin histology and transepidermal water loss assay', 'skin', 'biopsy')
 body <- make_assay_df(data_baseline_m6, 'Body composition', 'clinical', 'body composition')
@@ -226,7 +229,7 @@ cotinine <- make_assay_df(data_baseline_m6, 'Cotinine LC/MS Quantitation', 'clin
 # Combine subsets
 tmp <- meth_blood |> dplyr::full_join(meth_buccal) |> dplyr::full_join(meth_cervical) |> 
   dplyr::full_join(saliva_nmr) |> dplyr::full_join(urine_nmr) |>
-  dplyr::full_join(saliva_microb) |> dplyr::full_join(faecal_microb) |> 
+  dplyr::full_join(saliva_microb) |> dplyr::full_join(stool_microb) |> 
   dplyr::full_join(blood_h) |> dplyr::full_join(skin) |> dplyr::full_join(flow) |> 
   dplyr::full_join(body) |> dplyr::full_join(sport) |> dplyr::full_join(vascular) |> dplyr::full_join(cotinine) |> 
   tidyr::pivot_longer(cols = c(M0:M6),
@@ -243,7 +246,7 @@ tmp <- meth_blood |> dplyr::full_join(meth_buccal) |> dplyr::full_join(meth_cerv
                                    "functional exam",
                                    "vascular exam",
                                    "cotinine measurements")),
-                sampletype = factor(sampletype, levels = c("blood", "buccal", "saliva", "cervical", "urine", "faecal", "skin", "clinical")))
+                sampletype = factor(sampletype, levels = c("blood", "buccal", "saliva", "cervical", "urine", "stool", "skin", "clinical")))
                 
 # Plot matrix
 out_1 <- tmp |> 
@@ -257,7 +260,7 @@ out_1 <- tmp |>
     "saliva_microbiome",
     "saliva_nmr",
     "urine_nmr",
-    "faecal_microbiome",
+    "stool_microbiome",
     "skin_biopsy",
     "clinical_body composition",
     "clinical_functional exam",
@@ -284,7 +287,7 @@ out_1 <- tmp |>
   labs(x = '',
       y = '')
 
-pdf(file = here('out/pdf/1b.pdf'),
+pdf(file = here('out/pdf/fig1/1b.pdf'),
     width = 10, height = 3.75)
 print(out_1)
 dev.off()
@@ -292,7 +295,7 @@ dev.off()
 
 ```{r sourcedata.grid}
 out <- tmp |> 
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |> 
+  dplyr::mutate(id = anon_ids(subjectId, "1b")) |> 
   dplyr::arrange(id) |> 
   dplyr::select(-subjectId)
 
@@ -350,7 +353,7 @@ b
 ```
 
 ```{r print.cig.cotinine, eval=F}
-cairo_pdf(here("out/pdf/1b.pdf"),
+cairo_pdf(here("out/pdf/fig1/1c.pdf"),
           width = 4.5,
           height = 2.5)
 plot(b)
@@ -361,7 +364,7 @@ dev.off()
 out <- cotinine |>
   dplyr::filter(subjectId %in% complete$subjectId) |> 
   dplyr::select(subjectId, visitId, t, dailycig_longitudinal, value) |> 
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+  dplyr::mutate(id = anon_ids(subjectId, "1c")) |>
   dplyr::select(-subjectId) |> 
   dplyr::arrange(id)
 
@@ -383,14 +386,22 @@ df.var.1 <- df.var |>
   dplyr::mutate(assay = case_when(grepl("Flow cytometry", assay) ~ "Flow cytometry: immune cells", 
                                   grepl("magnetic", assay) & grepl("Saliva", assay) ~ "Saliva metabolome",
                                   grepl("magnetic", assay) & grepl("Urine", assay) ~ "Urine metabolome",
+                                  # display convention: community-anchored microbiome names (MAE keys stay Stool/Saliva)
+                                  grepl("^Stool microbiome", assay) ~ sub("^Stool microbiome", "Gut microbiome", assay),
+                                  grepl("^Saliva microbiome", assay) ~ sub("^Saliva microbiome", "Oral microbiome", assay),
+                                  # atlas/IF display name for the composite DNAme score layers
+                                  grepl("^Composite methylation scores: ", assay) ~ paste0(tools::toTitleCase(sub("^Composite methylation scores: ", "", assay)), " methylation biomarkers"),
                                   grepl("haemogram", assay) | (grepl("exam", assay) & !grepl("_fe|_fv|_sysbp|_diabp|_vo2max|_rel|_abs|_max", featureid)) ~ "Routine bloods",
                                   (grepl("exam", assay) & grepl("_fe|_fv|_sysbp|_diabp|_vo2max|_rel|_abs|_max", featureid)) | (grepl("sono", assay) & grepl("pwv|imt|plaque", featureid)) | (grepl("Cotinine", assay)) ~ "Functional clinical features",
                                   grepl("bmi|weight|scfat|vifat", featureid) ~ "Body composition",
                                   TRUE ~ assay),
-                
+
+                # display style per harmonisation conventions: ".clr" (featureid-mangled) -> " (clr)"
+                assay = gsub(".clr", " (clr)", assay, fixed = TRUE),
+
                 # Formatting of text
-                assay = ifelse(grepl("bloods|metabolome|clinical|composition", assay), paste0("<b>", assay, "</b>"),
-                               paste0("<b>", gsub("[:]", "</b>:", assay)))) |> 
+                assay = ifelse(grepl("bloods|metabolome|clinical|composition|biomarkers", assay), paste0("<b>", assay, "</b>"),
+                               paste0("<b>", gsub("[:]", "</b>:", assay)))) |>
   dplyr::mutate(assay = forcats::fct_reorder(assay, icc, .na_rm = T))
 
 iccplot <- df.var.1 |> 
@@ -419,7 +430,7 @@ levels <- levels(df.var.1$assay)
 cols2 <- grDevices::colorRampPalette(cols[c(8, 1,2,3,5,4,6,7)])(length(levels(df.var.1$assay)))
 names(cols2) = gsub("<b>|</b>", "", levels)
 # cols_for_assays <- cols2
-# names(cols_for_assays) <- c("Saliva metabolome", "Urine metabolome", "Stool microbiome", "Saliva microbiome",
+# names(cols_for_assays) <- c("Saliva metabolome", "Urine metabolome", "Gut microbiome", "Oral microbiome",
 #                             "Blood methylation", "Cervical methylation", "Buccal methylation",
 #                             "Routine bloods", "Flow cytometry: immune cells",
 #                             "Functional clinical features", "Body composition")
@@ -427,7 +438,7 @@ names(cols2) = gsub("<b>|</b>", "", levels)
 ```
 
 ```{r print.icc, eval=F}
-cairo_pdf(here("out/pdf/1c.pdf"),
+cairo_pdf(here("out/pdf/fig1/1d.pdf"),
           width = 4.75,
           height = 3.5)
 plot(iccplot)
@@ -435,9 +446,9 @@ dev.off()
 ```
 
 ```{r sourcedata.icc, eval = F}
-out <- df.var.1 
-out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/1d.txt')
+source(here::here("src/write_srcdata.R"))
+out <- df.var.1
+write_srcdata(out, 'srcdata/1d.txt')
 ```
 
 ### e) Top variable features, barplot
@@ -453,21 +464,29 @@ exclude <- c("cells_single_cells_live_t_cells_freq_of_parent",
 
 # features with max icc
 features <- df.var |>
-  tidyr::separate(featureid, "_", into = c(NA, 'rowname'), remove = F, extra = 'merge') |> 
-  # dplyr::filter(!grepl("sports|sono", assay) & !rowname %in% exclude) |> 
-  
+  tidyr::separate(featureid, "_", into = c(NA, 'rowname'), remove = F, extra = 'merge') |>
+  # sports/sono assays are only measured at M0/M6, all other modalities at all 4 visits
+  dplyr::filter(!grepl("sports|sono", assay) & !rowname %in% exclude) |>
+
   # Group clinical features as one + flow cytometry together as immune features
   dplyr::mutate(assay = case_when(grepl("Flow cytometry", assay) ~ "Flow cytometry: immune cells", 
                                   grepl("magnetic", assay) & grepl("Saliva", assay) ~ "Saliva metabolome",
                                   grepl("magnetic", assay) & grepl("Urine", assay) ~ "Urine metabolome",
+                                  # display convention: community-anchored microbiome names (MAE keys stay Stool/Saliva)
+                                  grepl("^Stool microbiome", assay) ~ sub("^Stool microbiome", "Gut microbiome", assay),
+                                  grepl("^Saliva microbiome", assay) ~ sub("^Saliva microbiome", "Oral microbiome", assay),
+                                  # atlas/IF display name for the composite DNAme score layers
+                                  grepl("^Composite methylation scores: ", assay) ~ paste0(tools::toTitleCase(sub("^Composite methylation scores: ", "", assay)), " methylation biomarkers"),
                                   grepl("haemogram", assay) ~ "Routine bloods",
                                   (grepl("exam", assay) & grepl("_fe|_fv|_sysbp|_diabp|_vo2max|_rel|_abs|_max", featureid)) | (grepl("sono", assay) & grepl("pwv|imt|plaque", featureid)) | (grepl("Cotinine", assay)) ~ "Functional clinical features",
                                   grepl("bmi|weight|scfat|vifat", featureid) ~ "Body composition",
                                   TRUE ~ assay),
+                # display style per harmonisation conventions: ".clr" (featureid-mangled) -> " (clr)"
+                assay = gsub(".clr", " (clr)", assay, fixed = TRUE),
                 # Formatting of text
-                assay = ifelse(grepl("bloods|metabolome|clinical|composition", assay), paste0("<b>", assay, "</b>"),
+                assay = ifelse(grepl("bloods|metabolome|clinical|composition|biomarkers", assay), paste0("<b>", assay, "</b>"),
                                paste0("<b>", gsub("[:]", "</b>:", assay))),
-                assay = ifelse(assay == '<b>Functional sports exam', "<b>Functional clinical features</b>", assay)) |> 
+                assay = ifelse(assay == '<b>Functional sports exam', "<b>Functional clinical features</b>", assay)) |>
   dplyr::arrange(desc(icc)) |> 
   dplyr::slice(1:(n()*n)) |> 
   dplyr::select(featureid, assay) 
@@ -507,7 +526,7 @@ barplot <- features |>
 ```
 
 ```{r print.bar, eval=F}
-cairo_pdf(here("out/pdf/1d.pdf"),
+cairo_pdf(here("out/pdf/fig1/1e.pdf"),
           width = 2.5,
           height = 3.5)
 plot(barplot)
@@ -519,20 +538,26 @@ out <- features |>
   dplyr::group_by(assay) |> 
   dplyr::count()
 
-out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/1e.txt')
+source(here::here("src/write_srcdata.R"))
+write_srcdata(out, 'srcdata/1e.txt')
 ```
 
 ### f) Top variable features, PCA
 
 ```{r, eval = F}
-# Get raw data for these features
+# PCA feature set: top-30% selection minus microbiome features — individual ASVs/families are
+# analysed separately (Fig. 5) and would otherwise dominate the PCA by sheer count (>500 of 674).
+# this exclusion is stated in the Methods/Fig 1 caption.
+features_pca <- features |>
+  dplyr::filter(!grepl("microbiome", featureid, ignore.case = TRUE))
+
+# Get raw data for these features (all assays; features are filtered by the selection below)
 load("data/data_normalized.Rdata")
-omes <- c(1, 3, 5, 6, 9, 10, 13:16, 22, 28, 29)
-df <-  MultiAssayExperiment::longForm(data[,data$interventionId == "S" & !data$visitId %in% c("M12", "M18"),omes], colDataCols=c("subjectId", "visitId", "age_at_consent", "compliance", "smoking_py", "cig_before")) |> 
-  as.data.frame() |> 
-  dplyr::mutate(featureid = paste0(assay, "_", rowname)) |> 
-  dplyr::filter(featureid %in% features$featureid) |> 
+df <-  MultiAssayExperiment::longForm(data[,data$interventionId == "S" & !data$visitId %in% c("M12", "M18"),], colDataCols=c("subjectId", "visitId", "age_at_consent", "compliance", "smoking_py", "cig_before")) |>
+  as.data.frame() |>
+  # df.var featureids were renamed "_clr_" -> ".clr_" in helper-variance-decomposition.qmd; ids must match or features are dropped silently
+  dplyr::mutate(featureid = gsub("_clr_", ".clr_", paste0(assay, "_", rowname))) |>
+  dplyr::filter(featureid %in% features_pca$featureid) |>
   tidyr::pivot_wider(id_cols = subjectId:cig_before,
                      names_from = featureid,
                      values_from = value)
@@ -540,7 +565,17 @@ df <-  MultiAssayExperiment::longForm(data[,data$interventionId == "S" & !data$v
 mat <- as.matrix(df[,7:ncol(df)]) # matrix with data only
 rownames(mat) <- paste0(df$subjectId, df$visitId)
 
-pc <- FactoMineR::PCA(mat,graph = F)
+# every selected feature must be present in the matrix
+stopifnot(ncol(mat) == nrow(features_pca))
+
+# impute sporadic missing values explicitly (FactoMineR::PCA would otherwise silently mean-impute)
+# (107 of 10,412 cells). estim_ncpPCA's K-fold CV is random: seeded so the run is reproducible
+# (ncp = 10, the modal choice across seeds; matches the 2026-11-15 run used for the figure).
+set.seed(1)
+ncp <- missMDA::estim_ncpPCA(mat, ncp.max = 10, method.cv = "Kfold", nbsim = 10)$ncp
+mat_imp <- missMDA::imputePCA(mat, ncp = ncp, scale = TRUE)$completeObs
+
+pc <- FactoMineR::PCA(mat_imp, graph = F)
 # factoextra::fviz_screeplot(pc)
 
 pcdat <- as.data.frame(pc$ind$coord)
@@ -592,7 +627,7 @@ pcplot <- pcdat |>
 ```
 
 ```{r print.pc, eval = F}
-cairo_pdf(here("out/pdf/1e.pdf"),
+cairo_pdf(here("out/pdf/fig1/1f.pdf"),
           width = 3.75,
           height = 3.75)
 plot(pcplot)
@@ -603,16 +638,17 @@ dev.off()
 out <- pcdat
 rownames(out) <- NULL
 out <- out |> 
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
-  dplyr::arrange(id) |> dplyr::select(-subjectId)
-out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/1f.txt')
+  dplyr::mutate(id = anon_ids(subjectId, "1f")) |>
+  dplyr::arrange(id) |> dplyr::select(-subjectId) |>
+  # participant-level covariates are not plotted; keep them out of the public source data
+  dplyr::select(-dplyr::any_of(c("cig_before", "smoking_py", "age_at_consent")))
+source(here::here("src/write_srcdata.R"))
+write_srcdata(out, 'srcdata/1f.txt')
 ```
 
 ### g) PCA contributions
 
 ```{r pca.contrib, eval = F}
-
 contrib <- pc$var$contrib |> as.data.frame() |> 
   tibble::rownames_to_column('x') |> 
   tidyr::separate(x, "_", into = c('assay', 'feature'), extra = 'merge')
@@ -620,6 +656,13 @@ contrib <- pc$var$contrib |> as.data.frame() |>
 # Fix labels T-cells/white blood
 contrib$assay <- gsub("Flow cytometry: T cell staining", 'Flow cytometry: immune cells', contrib$assay)
 contrib$assay <- gsub("Flow cytometry: white blood cell staining", 'Flow cytometry: immune cells', contrib$assay)
+# same layer display names as the ICC panel (bar colours are looked up by these names in cols2)
+contrib$assay <- dplyr::case_when(
+  grepl("^Composite methylation scores: ", contrib$assay) ~ paste0(tools::toTitleCase(sub("^Composite methylation scores: ", "", contrib$assay)), " methylation biomarkers"),
+  grepl("magnetic", contrib$assay) & grepl("Saliva", contrib$assay) ~ "Saliva metabolome",
+  grepl("magnetic", contrib$assay) & grepl("Urine", contrib$assay) ~ "Urine metabolome",
+  grepl("haemogram", contrib$assay) ~ "Routine bloods",
+  TRUE ~ contrib$assay)
 
 load(here("src/populations_names_annotated.Rdata"))
 contrib <- contrib %>% dplyr::left_join(dplyr::select(populations, name, `second name`),by = c('feature' = 'name'))
@@ -635,9 +678,13 @@ contrib <- contrib %>% dplyr::mutate(feature =
                                        ))
 
 # Fix labels meth scores
-contrib$feature <- gsub("WID_SMK_immune_hypoM_corr_z","WID-SMK immune hypoM",contrib$feature)
-contrib$feature <- gsub("WID_SMK_epithelial_hypoM_corr_z","WID-SMK proximal epithelial hypoM",contrib$feature)
-contrib$feature <- gsub("WID_SMK_proximal_epithelial_hyperM_corr_z","WID-SMK proximal epithelial hyperM",contrib$feature)
+contrib$feature <- gsub("WID_SMK_immune_hypoM_corr_z","WID-SMK (immune hypoM)",contrib$feature)
+# LABEL FIX 2026-11-15: was mislabelled "WID-SMK proximal epithelial hypoM" (no such
+# signature; proximal is the hyperM one) — check the published Fig 1g for the same error
+contrib$feature <- gsub("WID_SMK_epithelial_hypoM_corr_z","WID-SMK (epithelial hypoM)",contrib$feature)
+contrib$feature <- gsub("WID_SMK_proximal_epithelial_hyperM_corr_z","WID-SMK (proximal epithelial hyperM)",contrib$feature)
+contrib$feature <- gsub("^AgeAccelGrimV2$", "AgeAccelGrim (V2)", contrib$feature)
+contrib$feature <- gsub("idx_AGE_adj","AGE methylation",contrib$feature)
 
 pdat <- contrib |> 
   dplyr::arrange(desc(Dim.1)) |> 
@@ -685,7 +732,7 @@ pc.contribs <- pc1|pc2
 ```
 
 ```{r print.pc.contribs, eval=F}
-cairo_pdf(here("out/pdf/1f.pdf"),
+cairo_pdf(here("out/pdf/fig1/1g.pdf"),
           width = 4,
           height = 3.8)
 plot(pc.contribs)
@@ -710,19 +757,18 @@ out2 <- contrib |>
 
 out <- rbind(out1, out2)
 
-out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/1g.txt')
+source(here::here("src/write_srcdata.R"))
+write_srcdata(out, 'srcdata/1g.txt')
 
 ```
 
-## Supplementary Figure 1
+## Panel availability matrix (full-width variant of Figure 1b)
 
 ### Updated panel availability matrix
 
 ```{r}
-
 cols2 <- c("#1b69a1","#5f70a8", "#826c9b", "#bd647d", "#ec6669", "#f39668", "#71b5a9", "#5f70a8")
-names(cols2) <- c("blood", "buccal", "saliva", "cervical", "urine", "faecal", "skin", "clinical")
+names(cols2) <- c("blood", "buccal", "saliva", "cervical", "urine", "stool", "skin", "clinical")
 
 load(here("data/data_raw.Rdata"))
 data_baseline_m6 <- data[,data$interventionId == "S" & !data$visitId %in% c("M12", "M18"),]
@@ -758,7 +804,7 @@ blood_h <- make_assay_df(data_baseline_m6, 'Blood haemogram', 'blood', 'routine 
 flow <- make_assay_df(data_baseline_m6, 'Flow cytometry: white blood cell staining', 'blood', 'immune profiling')
 saliva_nmr <- make_assay_df(data_baseline_m6, 'Saliva nuclear magnetic resonance', 'saliva', 'nmr')
 urine_nmr <- make_assay_df(data_baseline_m6, 'Urine nuclear magnetic resonance', 'urine', 'nmr')
-faecal_microb <- make_assay_df(data_baseline_m6, 'Stool microbiome: families', 'faecal', 'microbiome')
+stool_microb <- make_assay_df(data_baseline_m6, 'Stool microbiome: families', 'stool', 'microbiome')
 saliva_microb <- make_assay_df(data_baseline_m6, 'Saliva microbiome: families', 'saliva', 'microbiome')
 skin <- make_assay_df(data_baseline_m6, 'Skin histology and transepidermal water loss assay', 'skin', 'biopsy')
 body <- make_assay_df(data_baseline_m6, 'Body composition', 'clinical', 'body composition')
@@ -769,7 +815,7 @@ cotinine <- make_assay_df(data_baseline_m6, 'Cotinine LC/MS Quantitation', 'clin
 # Combine subsets
 tmp <- meth_blood |> dplyr::full_join(meth_buccal) |> dplyr::full_join(meth_cervical) |> 
   dplyr::full_join(saliva_nmr) |> dplyr::full_join(urine_nmr) |>
-  dplyr::full_join(saliva_microb) |> dplyr::full_join(faecal_microb) |> 
+  dplyr::full_join(saliva_microb) |> dplyr::full_join(stool_microb) |> 
   dplyr::full_join(blood_h) |> dplyr::full_join(skin) |> dplyr::full_join(flow) |> 
   dplyr::full_join(body) |> dplyr::full_join(sport) |> dplyr::full_join(vascular) |> dplyr::full_join(cotinine) |> 
   tidyr::pivot_longer(cols = c(M0:M6),
@@ -786,7 +832,7 @@ tmp <- meth_blood |> dplyr::full_join(meth_buccal) |> dplyr::full_join(meth_cerv
                                    "functional exam",
                                    "vascular exam",
                                    "cotinine measurements")),
-                sampletype = factor(sampletype, levels = c("blood", "buccal", "saliva", "cervical", "urine", "faecal", "skin", "clinical")))
+                sampletype = factor(sampletype, levels = c("blood", "buccal", "saliva", "cervical", "urine", "stool", "skin", "clinical")))
                 
 # Plot matrix
 out_1 <- tmp |> 
@@ -800,7 +846,7 @@ out_1 <- tmp |>
     "saliva_microbiome",
     "saliva_nmr",
     "urine_nmr",
-    "faecal_microbiome",
+    "stool_microbiome",
     "skin_biopsy",
     "clinical_body composition",
     "clinical_functional exam",
@@ -827,7 +873,7 @@ out_1 <- tmp |>
   labs(x = '',
       y = '')
 
-pdf(file = here('out/pdf/1grid.pdf'),
+pdf(file = here('out/pdf/fig1/1b_full-width.pdf'),
     width = 10, height = 3.75)
 print(out_1)
 dev.off()
@@ -837,7 +883,7 @@ dev.off()
 
 
 
-## Extended Data Figure 1
+## Supplementary Figure 1
 
 ### a) PC and age
 
@@ -900,7 +946,7 @@ out <- pcdat |> dplyr::filter(!visitId %in% c("M12", "M18")) |>
   dplyr::mutate(log_smoking_py = log(smoking_py),
                 age_at_consent = paste0(floor(age_at_consent / 5) * 5, "-", floor(age_at_consent / 5) * 5 + 4)) |> 
   dplyr::select(Dim.1, Dim.2, visitId, log_smoking_py, subjectId, age_at_consent) |> 
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+  dplyr::mutate(id = anon_ids(subjectId, "s1ab")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
@@ -912,25 +958,25 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 ```{r}
 e1 <- (age|smk) + plot_annotation(tag_levels = 'a')
 
-cairo_pdf(here("out/pdf/e1a.pdf"),
+cairo_pdf(here("out/pdf/s1/s1a.pdf"),
           width = 4,
           height = 3.8)
 plot(age)
 dev.off()
 
-cairo_pdf(here("out/pdf/e1b.pdf"),
+cairo_pdf(here("out/pdf/s1/s1b.pdf"),
           width = 4,
           height = 3.8)
 plot(smk)
 dev.off()
 
-cairo_pdf(here("figures-pdf/e1.pdf"),
+cairo_pdf(here("figures-pdf/Figure-S1-PCA-age-smoking.pdf"),
           width = 7.75,
           height = 3.8)
 plot(e1)
 dev.off()
 
-ggsave(here('figures-png/e1.png'),plot = e1,
-       width = 7.5, height = 3.5,units = 'in',
+ggsave(here('figures-png/Figure-S1-PCA-age-smoking.png'),plot = e1,
+       width = 7.5, height = 4.25,units = 'in',
        dpi = 600)
 ```

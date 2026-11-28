@@ -187,4 +187,4 @@ for (x in c("overall", "high compliance only", "compliance comparison")){
 }
 ```
 
-We can view the output below using interactive tables, see [ST2](st2.qmd), [ST4](st4.qmd), [ST6](st6.qmd).
+We can view the output below using interactive tables, see [Supplementary Table 3](st3.qmd), [Supplementary Table 5](st5.qmd), [Supplementary Table 7](st7.qmd).

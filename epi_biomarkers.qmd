@@ -1,5 +1,5 @@
 ---
-title: "Epigenetic biomarkers info (ST)"
+title: "Supplementary Table 2: Epigenetic biomarker details"
 format:
   html:
     toc: true
@@ -19,16 +19,18 @@ library(openxlsx)
 
 ```{r, eval = F}
 
-# First created a list of all biomarkers assessed in Figure 3, then added this Excel file manually looking up information on each biomarker in the literature
+# Lists all biomarkers assessed in Figure 3 (src/indices_info.xlsx); details for each biomarker were then
+# curated manually from the literature into src/indices_info_completed.xlsx, which is the source of
+# Supplementary Table 2 (built by 2-supplementary-tables/make-supplementary-tables.R).
 
 dat <- 
   rbind(
-    readxl::read_xlsx("~/Dropbox/eca/tirolgesund/7-manuscripts/smk1/smk-repository/src/indices.xlsx", sheet = 1),
-    readxl::read_xlsx("~/Dropbox/eca/tirolgesund/7-manuscripts/smk1/smk-repository/src/indices.xlsx", sheet = 2)) %>%
-  rbind(readxl::read_xlsx("~/Dropbox/eca/tirolgesund/7-manuscripts/smk1/smk-repository/src/indices.xlsx", sheet = 3)) %>%
+    readxl::read_xlsx(here::here("src/indices.xlsx"), sheet = 1),
+    readxl::read_xlsx(here::here("src/indices.xlsx"), sheet = 2)) %>%
+  rbind(readxl::read_xlsx(here::here("src/indices.xlsx"), sheet = 3)) %>%
   dplyr::select(-x) %>%
   distinct()
-write.xlsx(dat, file = "~/Dropbox/eca/tirolgesund/7-manuscripts/smk1/smk-repository/src/indices_info.xlsx")
+write.xlsx(dat, file = here::here("src/indices_info.xlsx"))
 
 
 ```

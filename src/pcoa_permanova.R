@@ -10,7 +10,11 @@ names(shapes_group) <- names(cols_group) <- c("Never smoker (control)","Smoker b
                                               "M6 no smoking cessation","M6 smoking cessation")
 
 ### helper function to create PCOA plots for a given timepoint ###----
-plotPcoa <- function(data, visitId, type, var, varname, root_tr, my_title = NULL) {
+# orient: optional named signs, e.g. c(pcoa1 = -1, pcoa2 = 1). PCoA axis signs are arbitrary
+# (eigen() may return either sign, and this differs between BLAS/LAPACK builds); each named axis
+# is flipped if needed so that the mean of the `orient_ref` group has the given sign.
+plotPcoa <- function(data, visitId, type, var, varname, root_tr, my_title = NULL,
+                     orient = NULL, orient_ref = "Never smoker (control)") {
   
   library(vegan)
   library(ecodist)
@@ -70,7 +74,15 @@ plotPcoa <- function(data, visitId, type, var, varname, root_tr, my_title = NULL
   df = cbind(df,varname = data$metadata %>% pull(var))
   
   df$varname = factor(df$varname, levels = names(cols_group))
-  
+
+  if (!is.null(orient)) {
+    ref <- df$varname == orient_ref
+    stopifnot(any(ref))
+    for (ax in names(orient)) {
+      if (sign(mean(df[[ax]][ref])) != orient[[ax]]) df[[ax]] <- -df[[ax]]
+    }
+  }
+
   outList[[1]] = ggplot(data = df, 
                         aes(x=pcoa1, 
                             y=pcoa2,

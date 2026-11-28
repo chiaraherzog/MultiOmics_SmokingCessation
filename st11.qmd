@@ -1,0 +1,20 @@
+---
+title: "Supplementary Table 11: Repeated measures correlation"
+format:
+  html:
+    toc: true
+---
+
+Supplementary Table 11 is the output of the [repeated measures correlation analysis](helper-rmcorr.qmd), excluding self-correlations within a layer. All tested pairs are reported, with FDR-adjusted P values (`padj`). The formatted table is built by `2-supplementary-tables/make-supplementary-tables.R`.
+
+```{r}
+library(here)
+here::i_am('st11.qmd')
+
+load(here("out/rmcorr_full.Rdata"))
+corr <- corr |> dplyr::select(assay_lab1:padj)
+```
+
+```{r}
+DT::datatable(corr)
+```

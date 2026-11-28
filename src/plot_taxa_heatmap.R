@@ -81,8 +81,14 @@ plot_taxa_heatmap <- function(ASVtable, pheno, agg, add, abu, type, colors, ctrl
                      visitId = mycolors1)
   }
   
-  # heatmap
-  plot = pheatmap(as.matrix(d), 
+  # display labels: "Visit" as in the other figures (annotation colours follow the column names)
+  annot <- dplyr::rename(annot, Visit = visitId)
+  names(mycolors)[names(mycolors) == "visitId"] <- "Visit"
+
+  # heatmap (ComplexHeatmap's pheatmap; name = colour key title, was the automatic "matrix_<n>")
+  plot = ComplexHeatmap::pheatmap(as.matrix(d), 
+                  name = "% rel. abund.",
+                  row_names_max_width = grid::unit(10, "cm"),  # default 6 cm cut long family names
                   annotation_col=annot,
                   annotation_colors = mycolors,
                   cluster_cols = FALSE,

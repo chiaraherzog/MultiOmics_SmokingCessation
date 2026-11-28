@@ -14,11 +14,11 @@ format:
 
 ## Main figure 4
 
-![](figures-png/figure4.png)
+![](figures-png/Figure-4-Metabolome.png)
 
-## Supplementary Figure 4
+## Supplementary Figure 5
 
-![](figures-png/e4.png)
+![](figures-png/Figure-S5-Metabolome.png)
 
 :::
 
@@ -63,6 +63,9 @@ source(here("src/pcaHeatmap.R"))
 
 # path
 here::i_am("fig4-metab.qmd")
+# output folders (panel PDFs by final figure) and anonymised participant ids for source data
+for (d in c("fig4", "s5")) dir.create(file.path("out/pdf", d), recursive = TRUE, showWarnings = FALSE)
+source("src/anonymise_ids.R")
 ```
 
 ```{r data}
@@ -108,19 +111,19 @@ saliva_heatmap <- plot_heatmap_Metab(time,
 
 
 ```{r}
-cairo_pdf(here("out/pdf/4a.pdf"), width = 5.75, height = 3)
+cairo_pdf(here("out/pdf/fig4/4a.pdf"), width = 5.75, height = 3)
 print(saliva_heatmap)
 dev.off()
 ```
 
 ```{r sourcedata.saliva.heatmap}
+source(here::here("src/write_srcdata.R"))
 out <- saliva_heatmap@matrix
-out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/4a.txt')
+write_srcdata(out, 'srcdata/4a.txt', rownames = "feature")
 ```
 
 
-### 4b) Hyroxyacetone
+### 4b) Hydroxyacetone
 
 ```{r}
 load(here("data/data_normalized_baseline.Rdata"))
@@ -136,13 +139,13 @@ hydroxy <- longitudinal(df, variable = 'Hydroxyacetone', p = 'p.signif',
 ```
 
 ```{r}
-cairo_pdf(here("out/pdf/4b.pdf"), width = 2, height = 3)
+cairo_pdf(here("out/pdf/fig4/4b.pdf"), width = 2, height = 3)
 print(hydroxy)
 dev.off()
 ```
 
 ```{r sourcedata.hydroxy}
-out <-  hydroxy$data |> dplyr::arrange(value) |> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+out <-  hydroxy$data |> dplyr::arrange(value) |> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = anon_ids(subjectId, "4b")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
@@ -154,14 +157,14 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 ```{r}
 acetoin <- longitudinal(df, variable = 'Acetoin', p = 'p.signif',
              ylab = '<b>∆ Acetoin</b><br>(saliva; normalized)')
-cairo_pdf(here("out/pdf/4c.pdf"), width = 2, height = 3)
+cairo_pdf(here("out/pdf/fig4/4c.pdf"), width = 2, height = 3)
 acetoin
 dev.off()
 ```
 
 
 ```{r sourcedata.acetoin}
-out <-  acetoin$data |> dplyr::arrange(value) |> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+out <-  acetoin$data |> dplyr::arrange(value) |> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = anon_ids(subjectId, "4c")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
@@ -171,14 +174,14 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 ### 4d) Thymine
 
 ```{r}
-cairo_pdf(here("out/pdf/4d.pdf"), width = 2, height = 3)
+cairo_pdf(here("out/pdf/fig4/4d.pdf"), width = 2, height = 3)
 (thymine <- longitudinal(df, variable = 'Thymine', p = 'p.signif',
              ylab = '<b>∆ Thymine</b><br>(saliva; normalized)'))
 dev.off()
 ```
 
 ```{r sourcedata.thymine}
-out <-  thymine$data |> dplyr::arrange(value)|> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+out <-  thymine$data |> dplyr::arrange(value)|> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = anon_ids(subjectId, "4d")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
@@ -188,21 +191,21 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 ### 4e) Lysine
 
 ```{r}
-cairo_pdf(here("out/pdf/4e.pdf"), width = 2, height = 3)
+cairo_pdf(here("out/pdf/fig4/4e.pdf"), width = 2, height = 3)
 (lysine <- longitudinal(df, variable = 'Lysine', p = 'p.signif',
              ylab = '<b>∆ Lysine</b><br>(saliva; normalized)'))
 dev.off()
 ```
 
 ```{r sourcedata.lysine}
-out <-  lysine$data |> dplyr::arrange(value)|> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+out <-  lysine$data |> dplyr::arrange(value)|> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = anon_ids(subjectId, "4e")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/4e.txt')
 ```
 
-### f) Urine heatmap (t tests)
+### 4f) Urine heatmap (Wilcoxon tests)
 
 ```{r urine.heatmap}
 labels <- ref_urine |> 
@@ -231,15 +234,15 @@ urine_heatmap <- plot_heatmap_Metab(time, comp,
 ```
 
 ```{r print.urine.heatmap}
-cairo_pdf(here("out/pdf/4g.pdf"), width = 5.5, height = 3)
+cairo_pdf(here("out/pdf/fig4/4f.pdf"), width = 5.5, height = 3)
 print(urine_heatmap)
 dev.off()
 ```
 
 ```{r sourcedata.urine}
+source(here::here("src/write_srcdata.R"))
 out <-  urine_heatmap@matrix
-out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/4f.txt')
+write_srcdata(out, 'srcdata/4f.txt', rownames = "feature")
 ```
 
 ### 4g) Lactate 
@@ -256,31 +259,31 @@ df <- longForm(data[,,11], colDataCols = c("interventionId", "subjectId", "visit
 
 
 ```{r}
-cairo_pdf(here("out/pdf/4g.pdf"), width = 5.5, height = 3)
+cairo_pdf(here("out/pdf/fig4/4g.pdf"), width = 5.5, height = 3)
 (lact <- longitudinal(df, variable = 'Lactate', p = 'p.signif',
              ylab = '<b>∆ Lactate</b><br>(urine; normalized)'))
 dev.off()
 ```
 
 ```{r sourcedata.lact}
-out <-  lact$data |> dplyr::arrange(value)|> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+out <-  lact$data |> dplyr::arrange(value)|> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = anon_ids(subjectId, "4g")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/4g.txt')
 ```
 
-### 4g) Choline 
+### 4h) Choline 
 
 ```{r}
-cairo_pdf(here("out/pdf/4g.pdf"), width = 2, height = 3)
+cairo_pdf(here("out/pdf/fig4/4h.pdf"), width = 2, height = 3)
 (chol <- longitudinal(df, variable = 'Choline', p = 'p.signif',
              ylab = '<b>∆ Choline</b><br>(urine; normalized)'))
 dev.off()
 ```
 
 ```{r sourcedata.chol}
-out <-  chol$data |> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+out <-  chol$data |> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = anon_ids(subjectId, "4h")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
@@ -291,14 +294,14 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 ### 4i) Trimethylamine 
 
 ```{r}
-cairo_pdf(here("out/pdf/4i.pdf"), width = 2, height = 3)
+cairo_pdf(here("out/pdf/fig4/4i.pdf"), width = 2, height = 3)
 (trim <- longitudinal(df, variable = 'Trimethylamine', p = 'p.signif',
              ylab = '<b>∆ Trimethylamine</b><br>(urine; normalized)'))
 dev.off()
 ```
 
 ```{r sourcedata.trim}
-out <-  trim$data |> dplyr::select(visitId, compliance, subjectId, value) |> dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+out <-  trim$data |> dplyr::select(visitId, compliance, subjectId, value) |> dplyr::mutate(id = anon_ids(subjectId, "4i")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
@@ -306,17 +309,17 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 ```
 
 
-### 4k) Betaine 
+### 4j) Betaine 
 
 ```{r}
-cairo_pdf(here("out/pdf/4k.pdf"), width = 2, height = 3)
+cairo_pdf(here("out/pdf/fig4/4j.pdf"), width = 2, height = 3)
 (beta <- longitudinal(df, variable = 'Betaine', p = 'p.signif',
              ylab = '<b>∆ Betaine</b><br>(urine; normalized)'))
 dev.off()
 ```
 
 ```{r sourcedata.beta}
-out <-  beta$data |> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+out <-  beta$data |> dplyr::select(visitId, subjectId, value) |> dplyr::mutate(id = anon_ids(subjectId, "4j")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
@@ -350,10 +353,10 @@ pc_saliva <- pca(data,
 pc_saliva$pc.object$eig[5,3]
 ```
 
-#### 3a) Saliva scree plot
+#### S5a) Saliva scree plot
 
 ```{r print.saliva.scree}
-cairo_pdf(here("out/pdf/e4a.pdf"),
+cairo_pdf(here("out/pdf/s5/s5a.pdf"),
           width = 1.5, height = 3)
 print(pc_saliva$scree)
 dev.off()
@@ -366,19 +369,19 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 ```
 
 
-#### 3b) Saliva PCA heatmap
+#### S5b) Saliva PCA heatmap
 
 ```{r print.saliva.pca.heatmap}
-cairo_pdf(here("out/pdf/e4b.pdf"),
+cairo_pdf(here("out/pdf/s5/s5b.pdf"),
           width = 3.5, height = 3)
 print(pc_saliva$heatmap)
 dev.off()
 ```
 
-```{r sourcedata.hm}
+```{r sourcedata.s5b}
+source(here::here("src/write_srcdata.R"))
 out <-  pc_saliva$heatmap@matrix
-out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/s5b.txt')
+write_srcdata(out, 'srcdata/s5b.txt', rownames = "covariate")
 ```
 
 ### Urine PCA
@@ -403,10 +406,10 @@ pc_urine <- pca(data, experiment, features, relabel = relabel)
 pc_urine$pc.object$eig[5,3]
 ```
 
-#### 3c) Urine scree plot
+#### S5c) Urine scree plot
 
 ```{r prine.urine.scree}
-cairo_pdf(here("out/pdf/e4c.pdf"),
+cairo_pdf(here("out/pdf/s5/s5c.pdf"),
           width = 1.5, height = 3)
 print(pc_urine$scree)
 dev.off()
@@ -419,20 +422,20 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/s5c.txt')
 ```
 
-#### 3d) Urine: PCA - Heatmap
+#### S5d) Urine: PCA - Heatmap
 
 ```{r print.urine.pca.heatmap}
-cairo_pdf(here("out/pdf/e4d.pdf"),
+cairo_pdf(here("out/pdf/s5/s5d.pdf"),
           width = 3.5, height = 3)
 print(pc_urine$heatmap)
 dev.off()
 ```
 
 
-```{r sourcedata.hm}
+```{r sourcedata.s5d}
+source(here::here("src/write_srcdata.R"))
 out <-  pc_urine$heatmap@matrix
-out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/s5d.txt')
+write_srcdata(out, 'srcdata/s5d.txt', rownames = "covariate")
 ```
 
 
@@ -488,7 +491,7 @@ saliva.corr.volcano <- corr |>
   guides(size = 'none')
 ```
 
-### 3e) Saliva association with cig_curr at baseline, histogram
+### S5e) Saliva association with cig_curr at baseline, histogram
 
 ```{r}
 # Filter corr
@@ -522,7 +525,7 @@ hist <- corr |>
 ```
 
 ```{r print.hist.saliva}
-cairo_pdf(here("out/pdf/e4e.pdf"), width = 2.5, height = 3)
+cairo_pdf(here("out/pdf/s5/s5e.pdf"), width = 2.5, height = 3)
 print(hist)
 dev.off()
 ```
@@ -534,7 +537,7 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
 ```
 
 
-### 3f) Saliva association with cig_curr at baseline, volcano plot
+### S5f) Saliva association with cig_curr at baseline, volcano plot
 
 ```{r}
 saliva.corr.volcano <- corr |> 
@@ -558,13 +561,13 @@ saliva.corr.volcano <- corr |>
 ```
 
 ```{r print.volcano.saliva}
-cairo_pdf(here("out/pdf/e4f.pdf"), width = 4.5, height = 3)
+cairo_pdf(here("out/pdf/s5/s5f.pdf"), width = 4.5, height = 3)
 print(saliva.corr.volcano)
 dev.off()
 ```
 
 
-```{r sourcedata.volc.saliva}
+```{r sourcedata.s5f}
 out <- saliva.corr.volcano$data
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/s5f.txt')
@@ -619,7 +622,7 @@ urine.corr.volcano <- corr |>
   guides(size = 'none')
 ```
 
-### 3g) Urine association with cumulative smoking (histogram and volcano plot)
+### S5g) Urine association with cumulative smoking (histogram)
 
 ```{r}
 # Filter corr
@@ -643,7 +646,7 @@ hist.urine <- corr |>
 ```
 
 ```{r print.hist.urine}
-cairo_pdf(here("out/pdf/e4g.pdf"), width = 2.5, height = 3)
+cairo_pdf(here("out/pdf/s5/s5g.pdf"), width = 2.5, height = 3)
 print(hist.urine)
 dev.off()
 ```
@@ -655,7 +658,7 @@ out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/s5g.txt')
 ```
 
-### 3g) Urine association with cumulative smoking (histogram and volcano plot)
+### S5h) Urine association with cumulative smoking (volcano plot)
 
 
 ```{r}
@@ -680,13 +683,13 @@ urine.corr.volcano <- corr |>
 ```
 
 ```{r print.volcano.urine}
-cairo_pdf(here("out/pdf/e4h.pdf"), width = 4.5, height = 3)
+cairo_pdf(here("out/pdf/s5/s5h.pdf"), width = 4.5, height = 3)
 print(urine.corr.volcano)
 dev.off()
 ```
 
 
-```{r sourcedata.volc.saliva}
+```{r sourcedata.s5h}
 out <- urine.corr.volcano$data
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/s5h.txt')

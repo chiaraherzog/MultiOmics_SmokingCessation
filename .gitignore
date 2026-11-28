@@ -36,3 +36,5 @@ src/$indices_info_completed.xlsx
 .DS_Store
 Manuscript.docx
 src/indices_Supp_table.docx
+**/*.quarto_ipynb
+CODE-REVIEW-2026-11-15.md

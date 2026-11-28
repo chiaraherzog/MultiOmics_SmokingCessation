@@ -14,15 +14,15 @@ format:
 
 ## Main figure 2
 
-![](figures-png/figure2.png)
+![](figures-png/Figure-2-Clinical-Immune.png)
 
 ## Supplementary Figure 2
 
-![](figures-png/e2-imm.png)
+![](figures-png/Figure-S2-Immune.png)
 
-## Supplementary Figure 1
+## Supplementary Figure 3
 
-![](figures-png/s1.png)
+![](figures-png/Figure-S3-ImmuneSMK-ImmuneAge.png)
 
 :::
 
@@ -32,6 +32,9 @@ format:
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = T, message = F, warning = F, eval = F)
+# output folders (panel PDFs by final figure) and anonymised participant ids for source data
+for (d in c("fig2", "s2")) dir.create(file.path("out/pdf", d), recursive = TRUE, showWarnings = FALSE)
+source("src/anonymise_ids.R")
 ```
 
 ```{r libs}
@@ -138,7 +141,8 @@ dat_pca <- data_pca |>
 
 nb <- missMDA::estim_ncpPCA(dat_pca, ncp.max = 10, method.cv = "Kfold", scale=T,verbose = F) # estimate number of dimensions
 dat_pca_imp <- missMDA::imputePCA(dat_pca, ncp = 6, scale = T) # impute missing values
-res.pca <- FactoMineR::PCA(dat_pca_imp$completeObs,graph = F) # perform PCA on the complete obs
+# ncp = 10: newer FactoMineR (>= 2.1x) keeps eigenvalues only for ncp components; the scree plot (a) shows 10
+res.pca <- FactoMineR::PCA(dat_pca_imp$completeObs, ncp = 10, graph = F) # perform PCA on the complete obs
 ```
 
 Let's look at the contributions:
@@ -164,7 +168,7 @@ scree <- tmp |>
 ```
 
 ```{r print.scree, eval = F}
-cairo_pdf("out/pdf/2a.pdf",
+cairo_pdf("out/pdf/fig2/2a.pdf",
           width = 1.95,
           height = 3.5)
 print(scree)
@@ -198,7 +202,7 @@ pc.clin <- factoextra::fviz_pca_biplot(res.pca,
                 repel = T) +
   theme_bw() +
   theme(aspect.ratio = 1) +
-  guides(fill = element_blank()) +
+  guides(fill = "none") +  # ggplot2 >= 4: element_blank() is not a guide
   scale_colour_manual(name = 'month',
                       values = cols[c(6, 3)],
                       aesthetics = c('fill', 'colour')) +
@@ -206,7 +210,7 @@ pc.clin <- factoextra::fviz_pca_biplot(res.pca,
 ```
 
 ```{r print.pca, eval = F}
-cairo_pdf("out/pdf/2b.pdf",
+cairo_pdf("out/pdf/fig2/2b.pdf",
           width = 4,
           height = 4)
 print(pc.clin)
@@ -214,12 +218,14 @@ dev.off()
 ```
 
 
-```{r sourcedata.pcbi, eval = F}
+```{r sourcedata.2b, eval = F}
 out.coord <- pc.clin$data |> 
   dplyr::select(Groups, name, x, y)
 
-out.contrib <- res.pca$var$contrib |> as.data.frame() |> dplyr::arrange(dplyr::desc(Dim.1)) |> dplyr::slice(1:5)
-out.contrib2 <- res.pca$var$contrib |> as.data.frame() |> dplyr::arrange(dplyr::desc(Dim.2)) |> dplyr::slice(1:5)
+out.contrib <- res.pca$var$contrib |> as.data.frame() |> tibble::rownames_to_column("variable") |>
+  dplyr::arrange(dplyr::desc(Dim.1)) |> dplyr::slice(1:5) |> dplyr::mutate(top_contributor_to = "Dim.1")
+out.contrib2 <- res.pca$var$contrib |> as.data.frame() |> tibble::rownames_to_column("variable") |>
+  dplyr::arrange(dplyr::desc(Dim.2)) |> dplyr::slice(1:5) |> dplyr::mutate(top_contributor_to = "Dim.2")
 
 out.coord |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/2b.coord.txt')
@@ -256,7 +262,8 @@ pc1 <- contributions |>
              linewidth = 1) +
   theme_bw() +
   theme(axis.text.x = element_text(angle = 60,hjust = 1),
-        title = element_markdown(size = 8),
+        title = element_text(size = 8),
+        plot.title = element_markdown(size = 8),  # ggplot2 >= 4: markdown must be set on the leaf element
         axis.ticks.x = element_blank(),
         panel.grid = element_blank(),
         panel.border = element_blank()) +
@@ -279,7 +286,8 @@ pc2 <- contributions |>
              linewidth = 1) +
   theme_bw() +
   theme(axis.text.x = element_text(angle = 60,hjust = 1),
-        title = element_markdown(size = 8),
+        title = element_text(size = 8),
+        plot.title = element_markdown(size = 8),  # ggplot2 >= 4: markdown must be set on the leaf element
         axis.ticks.x = element_blank(),
         panel.grid = element_blank(),
         panel.border = element_blank()) +
@@ -302,7 +310,8 @@ pc3 <- contributions |>
              linewidth = 1) +
   theme_bw() +
   theme(axis.text.x = element_text(angle = 60,hjust = 1),
-        title = element_markdown(size = 8),
+        title = element_text(size = 8),
+        plot.title = element_markdown(size = 8),  # ggplot2 >= 4: markdown must be set on the leaf element
         axis.ticks.x = element_blank(),
         panel.grid = element_blank(),
         panel.border = element_blank()) +
@@ -325,7 +334,8 @@ pc4 <- contributions |>
              linewidth = 1) +
   theme_bw() +
   theme(axis.text.x = element_text(angle = 60,hjust = 1),
-        title = element_markdown(size = 8),
+        title = element_text(size = 8),
+        plot.title = element_markdown(size = 8),  # ggplot2 >= 4: markdown must be set on the leaf element
         axis.ticks.x = element_blank(),
         panel.grid = element_blank(),
         panel.border = element_blank()) +
@@ -344,14 +354,14 @@ print(plot)
 ```
 
 ```{r print.contrib, eval = F}
-cairo_pdf("out/pdf/2c.pdf",
+cairo_pdf("out/pdf/fig2/2c.pdf",
           width = 5,
           height = 3)
 print(plot)
 dev.off()
 ```
 
-```{r sourcedata.pcbi, eval = F}
+```{r sourcedata.2c, eval = F}
 out <- rbind(pc1$data, pc2$data, pc3$data, pc4$data)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
@@ -378,7 +388,7 @@ p <- plot_lmm_heatmap_v3(lmm_data_time = out_lmm$`Basic model with packyears`,
 ```
 
 ```{r, eval = F}
-cairo_pdf("out/pdf/2d.pdf",
+cairo_pdf("out/pdf/fig2/2d.pdf",
           width = 6,
           height = 7.5)
 print(p$plot)
@@ -407,7 +417,7 @@ pc <- pca(data, experiment, features, relabel = relabel, complete = T)
 ```
 
 ```{r print.pc.imm}
-cairo_pdf("out/pdf/2e.pdf",
+cairo_pdf("out/pdf/fig2/2e.pdf",
           width = 4,
           height = 4)
 print(pc$biplot)
@@ -418,11 +428,13 @@ dev.off()
 out <- as.data.frame(pc$biplot$data) |> 
   dplyr::select(name, `Col.`, x, y) |> 
   dplyr::mutate(subjectId = substr(name, 1, 4)) |> 
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |> 
+  dplyr::mutate(id = anon_ids(subjectId, "2e.coord")) |> 
   dplyr::arrange(id) |> dplyr::select(-c(name, subjectId))
 
-out.contrib <- pc$pc.object$var$contrib |> as.data.frame() |> dplyr::arrange(dplyr::desc(Dim.1)) |> dplyr::slice(1:5)
-out.contrib2 <- pc$pc.object$var$contrib |> as.data.frame() |> dplyr::arrange(dplyr::desc(Dim.2)) |> dplyr::slice(1:5)
+out.contrib <- pc$pc.object$var$contrib |> as.data.frame() |> tibble::rownames_to_column("variable") |>
+  dplyr::arrange(dplyr::desc(Dim.1)) |> dplyr::slice(1:5) |> dplyr::mutate(top_contributor_to = "Dim.1")
+out.contrib2 <- pc$pc.object$var$contrib |> as.data.frame() |> tibble::rownames_to_column("variable") |>
+  dplyr::arrange(dplyr::desc(Dim.2)) |> dplyr::slice(1:5) |> dplyr::mutate(top_contributor_to = "Dim.2")
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/2e.coord.txt')
@@ -440,7 +452,7 @@ x <- pc$heatmap
 x@matrix_color_mapping@col_fun <-circlize::colorRamp2(breaks = seq(10, 1.3, length.out = 5),
                                                    colors = rev(viridis::viridis(5)))
 x@matrix_color_mapping@levels <- c(0, 5, 10)
-cairo_pdf("out/pdf/2f.pdf",
+cairo_pdf("out/pdf/fig2/2f.pdf",
           width = 4,
           height = 3.5)
 print(x)
@@ -448,10 +460,9 @@ dev.off()
 ```
 
 ```{r sourcedata.immheatmap}
+source(here::here("src/write_srcdata.R"))
 out <- pc$heatmap@matrix
-
-out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
-                   file = 'srcdata/2f.txt')
+write_srcdata(out, 'srcdata/2f.txt', rownames = "covariate")
 ```
 
 ### g) ImmuneAge
@@ -476,7 +487,7 @@ a <- paired_longitudinal_compliance(df,
 ```
 
 ```{r print.immage}
-cairo_pdf("out/pdf/2g.pdf",
+cairo_pdf("out/pdf/fig2/2g.pdf",
           width = 4,
           height = 3)
 print(a)
@@ -485,14 +496,14 @@ dev.off()
 
 ```{r}
 out <- a$data |> dplyr::select(subjectId, visitId, value, compliance) |>   
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+  dplyr::mutate(id = anon_ids(subjectId, "2g")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
                    file = 'srcdata/2g.txt')
 ```
 
-### g) ImmuneSMK
+### h) ImmuneSMK
 
 ```{r}
 load(here("data/data_baseline_change.Rdata"))
@@ -514,7 +525,7 @@ immsmk_change <- paired_longitudinal_compliance(df,
 ```
 
 ```{r print.immsmk}
-cairo_pdf("out/pdf/2h.pdf",
+cairo_pdf("out/pdf/fig2/2h.pdf",
           width = 4,
           height = 3)
 print(immsmk_change)
@@ -524,7 +535,7 @@ dev.off()
 
 ```{r}
 out <- immsmk_change$data |> dplyr::select(subjectId, visitId, value, compliance) |>  
-  dplyr::mutate(id = match(subjectId, sample(unique(subjectId)))) |>
+  dplyr::mutate(id = anon_ids(subjectId, "2h")) |>
   dplyr::arrange(id) |> dplyr::select(-subjectId)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
@@ -559,14 +570,14 @@ a <- corr |>
 ```
 
 ```{r print.hist.imm}
-cairo_pdf("out/pdf/e2a.pdf",
+cairo_pdf("out/pdf/s2/s2a.pdf",
           width = 2.5,
           height = 3)
 print(a)
 dev.off()
 ```
 
-```{r sourcedata.hist}
+```{r sourcedata.s2a}
 out <- corr |> dplyr::select(pop_name, cor, p)
 
 out |> write.table(quote = F, sep = "\t", row.names = F, col.names = T,
@@ -606,14 +617,14 @@ b <- corr |>
 ```
 
 ```{r print.volcano.imm}
-cairo_pdf("out/pdf/e2b.pdf",
+cairo_pdf("out/pdf/s2/s2b.pdf",
           width = 6,
           height = 3)
 print(b)
 dev.off()
 ```
 
-```{r sourcedata.hist}
+```{r sourcedata.s2b}
 out <- corr |> dplyr::select(pop_name, cor, p) |> 
   dplyr::mutate(padj = p.adjust(p, method = 'holm'),
                 sig = ifelse(p<0.05, pop_name, NA)) |> dplyr::select(-padj)
@@ -738,7 +749,7 @@ order <- tree_wb$data |>
 ```
 
 ```{r print.imm.pop.tree}
-cairo_pdf(here("out/pdf/e2c1.pdf"),
+cairo_pdf(here("out/pdf/s2/s2c_1.pdf"),
           width = 5.35, height = 4.5)
 print(tree_wb)
 dev.off()
@@ -769,7 +780,7 @@ wb_heat <- plot_lmm_heatmap_v3(lmm_data_time = time,
 ```
 
 ```{r print.imm.pop.heatmap}
-cairo_pdf(here("out/pdf/e2c2.pdf"),
+cairo_pdf(here("out/pdf/s2/s2c_2.pdf"),
           width = 5.2, height = 4.5)
 print(wb_heat$plot)
 dev.off()
@@ -892,7 +903,7 @@ order <- tree_t$data |>
 ```
 
 ```{r print.t.pop.tree}
-cairo_pdf(here("out/pdf/e2d1.pdf"),
+cairo_pdf(here("out/pdf/s2/s2d_1.pdf"),
           width = 5.35, height = 5)
 print(tree_t)
 dev.off()
@@ -923,7 +934,7 @@ t_heat <- plot_lmm_heatmap_v3(lmm_data_time = time,
 ```
 
 ```{r print.t.pop.heatmap}
-cairo_pdf(here("out/pdf/e2d2.pdf"),
+cairo_pdf(here("out/pdf/s2/s2d_2.pdf"),
           width = 5.25, height = 4.75)
 print(t_heat$plot)
 dev.off()
@@ -1052,7 +1063,7 @@ s1c <- coords |>
               colour = 'grey60') +
   theme_bw() +
   theme(panel.grid.minor = element_blank()) +
-  coord_cartesian(expand = c(0.1)) +
+  coord_cartesian(expand = TRUE) +  # was c(0.1): ggplot2 < 4 coerced it to TRUE; >= 4 requires a logical
   labs(x = '1-Specificity',
        y = 'Sensitivity') +
   annotate('richtext',
@@ -1082,7 +1093,10 @@ s1d <- df |>
               colour = cols[6]) +
   labs(x = 'Cigarettes per day (baseline)',
        y = '<b>ImmuneSMK</b><br>(arbitratry units)') +
-  ggpubr::stat_cor(method = 'spearman')
+  # label built from r and p: ggpubr 1.0.0 ignores r.digits/p.digits (prints p = 2.591686e-14);
+  # 2 significant digits as in the published panels
+  ggpubr::stat_cor(aes(label = after_stat(paste0("italic(R)~`=`~", signif(r, 2), "*`,`~italic(p)~`=`~", signif(p, 2)))),
+                   method = 'spearman')
 
 ```
 
@@ -1109,7 +1123,10 @@ s1e <- df |>
               colour = cols[6]) +
   labs(x = 'Smoking pack years (baseline)',
        y = '<b>ImmuneSMK</b><br>(arbitratry units)') +
-  ggpubr::stat_cor(method = 'spearman')
+  # label built from r and p: ggpubr 1.0.0 ignores r.digits/p.digits (prints p = 2.591686e-14);
+  # 2 significant digits as in the published panels
+  ggpubr::stat_cor(aes(label = after_stat(paste0("italic(R)~`=`~", signif(r, 2), "*`,`~italic(p)~`=`~", signif(p, 2)))),
+                   method = 'spearman')
 ```
 
 
@@ -1180,12 +1197,14 @@ design <- '
 AABCC
 DDEEF'
 
-plot <- (s1a+s1b+s1c+s1d+s1e+s1f) + plot_layout(design = design) +
+# free(type = 'label'): keep d's y-axis title next to its axis (patchwork >= 1.3 otherwise aligns it
+# with panel a's long row labels in the same column)
+plot <- (s1a+s1b+s1c+patchwork::free(s1d, type = 'label', side = 'l')+s1e+s1f) + plot_layout(design = design) +
   plot_annotation(tag_levels = 'a')
 
-cairo_pdf(here("figures-pdf/s1.pdf"), width = 9, height = 6)
+cairo_pdf(here("figures-pdf/Figure-S3-ImmuneSMK-ImmuneAge.pdf"), width = 9, height = 6)
 print(plot)
 dev.off()
 
-ggsave(filename = here("figures-png/s1.png"), plot, width = 9, height = 6, dpi = 300)
+ggsave(filename = here("figures-png/Figure-S3-ImmuneSMK-ImmuneAge.png"), plot, width = 9, height = 6, dpi = 300)
 ```

@@ -5,7 +5,7 @@ corrNetwork_absolute <- function(data,
                         minCor = 0.2,
                         visit){
   
-  tmp <- longFormat(data[, data$visitId==visit & data$interventionId != 'S', experiments],
+  tmp <- longForm(data[, data$visitId==visit & data$interventionId != 'S', experiments],
                     colDataCols = "subjectId") |>
     as.data.frame() |> 
     dplyr::mutate(label = paste(assay, rowname, sep = "_")) |> 

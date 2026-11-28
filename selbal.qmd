@@ -46,7 +46,7 @@ pheno_stool_extend <- readRDS("./out/ctrl_group_microbiome/1-output/pheno_stool_
 
 ```
 
-# Saliva
+# Oral microbiome
 ## Families
 ### Model 1
 
@@ -131,8 +131,6 @@ grid.draw(CV.BAL.dic$global.plot)
 plot.tab(CV.BAL.dic$cv.tab)
 
 ```
-
-* not getting a robust selection? might be due to prevalence or outlier in control group
 
 ```{r}
 
@@ -281,8 +279,6 @@ grid.draw(CV.BAL.dic$global.plot)
 plot.tab(CV.BAL.dic$cv.tab)
 
 ```
-
-* not getting a robust selection? might be due to prevalence or outlier in control group
 
 ```{r}
 
@@ -433,8 +429,6 @@ plot.tab(CV.BAL.dic$cv.tab)
 
 ```
 
-* not getting a robust selection? might be due to prevalence or outlier in control group
-
 ```{r}
 
 CV.BAL.dic$cv.accuracy; summary(CV.BAL.dic$cv.accuracy)
@@ -580,8 +574,6 @@ grid.draw(CV.BAL.dic$global.plot)
 plot.tab(CV.BAL.dic$cv.tab)
 
 ```
-
-* not getting a robust selection? might be due to prevalence or outlier in control group
 
 ```{r}
 
@@ -733,8 +725,6 @@ plot.tab(CV.BAL.dic$cv.tab)
 
 ```
 
-* not getting a robust selection? might be due to prevalence or outlier in control group
-
 ```{r}
 
 CV.BAL.dic$cv.accuracy; summary(CV.BAL.dic$cv.accuracy)
@@ -856,7 +846,7 @@ saveRDS(CV.BAL.dic, file = "out/selbal/salivaselbal2_class.Rds")
 
 * again 2 taxa selected
 
-# Stool
+# Gut microbiome
 ## Families
 ### Model 1
 
@@ -942,8 +932,6 @@ grid.draw(CV.BAL.dic$global.plot)
 plot.tab(CV.BAL.dic$cv.tab)
 
 ```
-
-* not getting a robust selection? might be due to prevalence or outlier in control group
 
 ```{r}
 
@@ -1094,8 +1082,6 @@ grid.draw(CV.BAL.dic$global.plot)
 plot.tab(CV.BAL.dic$cv.tab)
 
 ```
-
-* not getting a robust selection? might be due to prevalence or outlier in control group
 
 ```{r}
 
@@ -1248,8 +1234,6 @@ plot.tab(CV.BAL.dic$cv.tab)
 
 ```
 
-* not getting a robust selection? might be due to prevalence or outlier in control group
-
 ```{r}
 
 CV.BAL.dic$cv.accuracy; summary(CV.BAL.dic$cv.accuracy)
@@ -1400,8 +1384,6 @@ plot.tab(CV.BAL.dic$cv.tab)
 
 ```
 
-* not getting a robust selection? might be due to prevalence or outlier in control group
-
 ```{r}
 
 CV.BAL.dic$cv.accuracy; summary(CV.BAL.dic$cv.accuracy)
@@ -1551,8 +1533,6 @@ grid.draw(CV.BAL.dic$global.plot)
 plot.tab(CV.BAL.dic$cv.tab)
 
 ```
-
-* not getting a robust selection? might be due to prevalence or outlier in control group
 
 ```{r}
 

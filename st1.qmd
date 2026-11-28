@@ -1,5 +1,5 @@
 ---
-title: "Baseline characteristics (ST1)"
+title: "Supplementary Table 1: Baseline characteristics"
 format:
   html:
     toc: true
@@ -15,7 +15,7 @@ library(gtsummary)
 library(gt)
 library(here)
 library(MultiAssayExperiment)
-here::i_am('St1.qmd')
+here::i_am('st1.qmd')
 ```
 
 

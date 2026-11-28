@@ -36,7 +36,7 @@ source(here("src/helper-hima.R"))
 
 # Oral omics
 
-Smoking cessation -> saliva microbiome features -> saliva metabolites (significant wilcox)?
+Smoking cessation -> oral microbiome features -> saliva metabolites (significant wilcox)?
 
 No significant mediators found.
 
@@ -199,7 +199,7 @@ list_conf <- list(
     microbiome_dat = list_micro_ASV[[1]],
     metabolites_dat = delta_mtb_m2
   ),
-  smoking cessation at M2 -> oral microbiome at M2 -> metabolites at M4
+  # smoking cessation at M2 -> oral microbiome at M2 -> metabolites at M4
   list(
     time_label = "M2M2M4",
     cessation_time = "M2",

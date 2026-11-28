@@ -58,7 +58,7 @@ pcaBiplot <- function(pc.object, df.wide,
     stat_ellipse(aes(group = df.wide[[colour.by]],
                      colour = df.wide[[colour.by]])) +
     theme_bw() +
-    guides(fill = element_blank()) +
+    guides(fill = "none") +  # ggplot2 >= 4: element_blank() is not a guide
     scale_colour_manual(name = 'month',
                         values = colours,
                         aesthetics = c('fill', 'colour')) +
@@ -82,7 +82,7 @@ pcaBiplot <- function(pc.object, df.wide,
       stat_ellipse(aes(group = df.wide[[colour.by]],
                        colour = df.wide[[colour.by]])) +
       theme_bw() +
-      guides(fill = element_blank()) +
+      guides(fill = "none") +  # ggplot2 >= 4: element_blank() is not a guide
       scale_colour_manual(name = 'month',
                           values = cols[c(2, 1, 4, 5)],
                           aesthetics = c('fill', 'colour')) +

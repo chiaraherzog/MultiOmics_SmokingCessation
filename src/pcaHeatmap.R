@@ -52,8 +52,8 @@ pcaHeatmap <- function(pc.object, df.wide,
   map <- apply(map, 2, function(t) ifelse(t < 0.05, t, NA))
   
   # Relabel columns and rows for better interpretability
-  labLookup =  c('subjectId' = 'subjectId',
-                 'visitId' = 'visitId',
+  labLookup =  c('subjectId' = 'Participant',
+                 'visitId' = 'Visit',
                  'time' = 'time (linear)',
                  'compliance' = 'compliance',
                  'smoking_py' = 'smoking pack years',

@@ -157,6 +157,18 @@ plot_lmm_heatmap_v3 <- function(lmm_data_time,
   } else {
     ha <- NULL
   }
+
+  # Arrow ("←"): the feature has a significant baseline association (P < 0.05; filled circle)
+  # AND a significant time effect at M6 (model a, P < 0.05) in the opposite direction,
+  # i.e. the longitudinal change runs against the baseline association (partial reversal).
+  # (Previously keyed on the M6 compliance interaction and did not require a significant
+  # baseline association, which did not match the figure legend.)
+  m6_sig <- tmp$p.value_visitIdM6 %in% c("*", "**", "***")
+  opposite_arrow <- function(cor, p_cor){
+    ifelse(!is.na(p_cor) & p_cor < 0.05 & m6_sig &
+             !is.na(tmp$estimate_visitIdM6) & sign(cor) != sign(tmp$estimate_visitIdM6),
+           "←", "")
+  }
   
   if(age_cor == T & spy_cor == T){
     hr <- rowAnnotation('Correlation with age\n(baseline)' = anno_points(tmp$cor,
@@ -164,30 +176,26 @@ plot_lmm_heatmap_v3 <- function(lmm_data_time,
                                                                          ylim = c(-1, 1),
                                                                          gp = gpar(col = ifelse(tmp$cor<0, cols[1], cols[4]))),
                         
-                        'Opposite change\nwith\nintervention' = anno_text(ifelse(sign(tmp$cor) != sign(tmp$estimate_visitIdM6) & tmp$p.value_visitIdM6!=" ",
-                                                                                 "←", "")),
+                        'Opposite change\nover time\n(age)' = anno_text(opposite_arrow(tmp$cor, tmp$p)),
                         'Correlation with spy\n(baseline)' = anno_points(tmp$cor.c,
                                                                          pch = ifelse(tmp$p.c < 0.05, 19, 1),
                                                                          ylim = c(-1, 1),
                                                                          gp = gpar(col = ifelse(tmp$cor.c<0, cols[1], cols[4]))),
-                        'Opposite change\nwith\ncessation' = anno_text(ifelse(sign(tmp$cor.c) != sign(tmp$`estimate_visitIdM6:compliancehigher compliance`) & tmp$`p.value_visitIdM6:compliancehigher compliance`!= " ",
-                                                                                 "←", "")))
+                        'Opposite change\nover time\n(spy)' = anno_text(opposite_arrow(tmp$cor.c, tmp$p.c)))
   } else if(age_cor == T & spy_cor != T){
     hr <- rowAnnotation('Correlation with age\n(baseline)' = anno_points(tmp$cor,
                                                                          pch = ifelse(tmp$p < 0.05, 19, 1),
                                                                          ylim = c(-1, 1),
                                                                          gp = gpar(col = ifelse(tmp$cor<0, cols[1], cols[4]))),
                         
-                        'Opposite change\nwith\nintervention' = anno_text(ifelse(sign(tmp$cor) != sign(tmp$estimate_visitIdM6) & tmp$p.value_visitIdM6!=" ",
-                                                                                 "←", "")))
-    
+                        'Opposite change\nover time' = anno_text(opposite_arrow(tmp$cor, tmp$p)))
+
   } else if(age_cor != T & spy_cor == T){
     hr <- rowAnnotation('Correlation with spy\n(baseline)' = anno_points(tmp$cor.c,
                                                                          pch = ifelse(tmp$p.c < 0.05, 19, 1),
                                                                          ylim = c(-1, 1),
                                                                          gp = gpar(col = ifelse(tmp$cor.c<0, cols[1], cols[4]))),
-                        'Opposite change\nwith\ncessation' = anno_text(ifelse(sign(tmp$cor.c) != sign(tmp$`estimate_visitIdM6:compliancehigher compliance`) & tmp$`p.value_visitIdM6:compliancehigher compliance`!= " ",
-                                                                              "←", "")))
+                        'Opposite change\nover time' = anno_text(opposite_arrow(tmp$cor.c, tmp$p.c)))
   } else {
     hr = NULL
   }
@@ -354,10 +362,9 @@ plot_lmm_heatmap_v3 <- function(lmm_data_time,
   if(!is.null(tmp$cor.c)){
     spy <- tmp$cor.c
     spy_sig = ifelse(tmp$p.c < 0.05, 1, 0)
-    opposite_direction = ifelse(sign(tmp$cor.c) != sign(tmp$`estimate_visitIdM6:compliancehigher compliance`) & tmp$`p.value_visitIdM6:compliancehigher compliance`!= " ",
-                                "←", "")
+    opposite_direction = opposite_arrow(tmp$cor.c, tmp$p.c)
     
-    full_df <- cbind(tmp$x,
+    full_df <- cbind(feature = tmp$x,
                      tmp[,ind_est], tmp[,ind_p], spy, spy_sig, opposite_direction)
     
     
@@ -370,7 +377,7 @@ plot_lmm_heatmap_v3 <- function(lmm_data_time,
     
   } else {
     
-    full_df <- cbind(tmp$x,
+    full_df <- cbind(feature = tmp$x,
                      tmp[,ind_est], tmp[,ind_p])
     
     
