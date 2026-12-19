@@ -35,15 +35,17 @@ website:
       - section: "Supplementary tables"
         contents:
           - st1.qmd
+      - section: "Supplementary data"
+        contents:
           - epi_biomarkers.qmd
-          - st3.qmd
-          - st4.qmd
-          - st5.qmd
-          - st6.qmd
-          - st7.qmd
-          - st8.qmd
-          - st10.qmd
-          - st11.qmd
+          - sd2.qmd
+          - sd3.qmd
+          - sd4.qmd
+          - sd5.qmd
+          - sd6.qmd
+          - sd7.qmd
+          - sd8.qmd
+          - sd9.qmd
 
 format:
   html:

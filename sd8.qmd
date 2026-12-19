@@ -1,5 +1,5 @@
 ---
-title: "Supplementary Table 10: Baseline features and smoking cessation"
+title: "Supplementary Data 8: Baseline features and smoking cessation"
 format:
   html:
     toc: true
@@ -17,7 +17,7 @@ library(dplyr)
 library(ggplot2)
 library(here)
 library(MultiAssayExperiment)
-here::i_am('st10.qmd')
+here::i_am('sd8.qmd')
 
 # The tests are run once and saved to `results_file`; rendering this page only
 # loads the saved results. Set `recompute <- TRUE` (needs data/) to rerun them.
@@ -36,7 +36,7 @@ This page tests whether baseline (month 0) features of participants in the smoki
 | iii | Change in buccal WID-SMK (proximal epithelial hyperM) | completers with M6 data | Spearman / Kruskal-Wallis |
 | iv | Change in blood WID-SMK (immune hypoM) | completers with M6 data | Spearman / Kruskal-Wallis |
 
-ASV-level microbiome features are excluded. P values are Bonferroni-adjusted within each outcome. Outcomes ii–iv can only be assessed in participants who completed the study, so dropouts enter outcome i only. Supplementary Table 10 is built from `out/assoc.Rdata` by `2-supplementary-tables/make-supplementary-tables.R`.
+ASV-level microbiome features are excluded. P values are Bonferroni-adjusted within each outcome. Outcomes ii–iv can only be assessed in participants who completed the study, so dropouts enter outcome i only. Supplementary Data 8 is built from `out/assoc.Rdata` by `2-supplementary-data/make-supplementary-data.R`.
 
 Two further analyses of the dropout assumption are shown on this page but not exported: (a) three groups (quit, continued smoking, dropout) and (b) dropout vs completed. Baseline characteristics by these groups are also in Supplementary Table 1.
 
@@ -148,10 +148,10 @@ test_assoc <- function(x, y) {
 run_tests <- function(y) vapply(features$x, \(x) test_assoc(unname(x[names(y)]), unname(y)), numeric(1))
 p <- lapply(outcomes, run_tests)
 
-# Supplementary Table 10 (outcomes i-iv)
-st10_outcomes <- c("Success", "Success_completers", "epi_hypoM", "prox_epi_hyperM", "blood_immune_hypoM")
+# Supplementary Data 8 (outcomes i-iv)
+sd8_outcomes <- c("Success", "Success_completers", "epi_hypoM", "prox_epi_hyperM", "blood_immune_hypoM")
 assoc <- dplyr::select(features, assay, variable_name)
-for (o in st10_outcomes) {
+for (o in sd8_outcomes) {
   assoc[[paste0("p_", o)]]    <- p[[o]]
   assoc[[paste0("padj_", o)]] <- p.adjust(p[[o]], method = "bonferroni")
 }
@@ -162,6 +162,7 @@ assoc_sensitivity <- dplyr::select(features, assay, variable_name)
 for (o in c("Success", "Success_completers", "three_groups", "dropout")) assoc_sensitivity[[paste0("p_", o)]] <- p[[o]]
 assoc_sensitivity <- dplyr::filter(assoc_sensitivity, !is.na(p_Success))
 
+# (`st10_inputs` keeps the former table number: renaming it would break loading the saved out/assoc.Rdata)
 st10_inputs <- list(participants = participants, features = features,
                     outcomes = outcomes, date = Sys.Date())
 save(assoc, assoc_sensitivity, st10_inputs, file = results_file)

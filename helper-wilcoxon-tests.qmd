@@ -169,9 +169,9 @@ source(here('src/renameVarsWilcoxon.R'))
 wilcoxon_tests <- renameVarsWilcoxon(wilcoxon_tests)
 ```
 
-# Write supplementary tables
+# Write Supplementary Data (raw exports)
 
-Now we write the summary t tests to extended data tables:
+Now we write the raw Wilcoxon test summaries to xlsx (`out/Supplementary-Data-<N>.xlsx`). The formatted Supplementary Data 2, 4 and 6 are built from `out/wilcoxon-tests.Rdata` by `2-supplementary-data/make-supplementary-data.R`.
 
 ```{r, eval=F}
 for (x in c("overall", "high compliance only", "compliance comparison")){
@@ -180,11 +180,11 @@ for (x in c("overall", "high compliance only", "compliance comparison")){
                    x == 'high compliance only' ~ '6')
 
   writexl::write_xlsx(as.data.frame(wilcoxon_tests[[x]]),
-                      path = paste0("out/Supplementary-Table-",
+                      path = paste0("out/Supplementary-Data-",
                                     file,
                                     ".xlsx")
     )
 }
 ```
 
-We can view the output below using interactive tables, see [Supplementary Table 3](st3.qmd), [Supplementary Table 5](st5.qmd), [Supplementary Table 7](st7.qmd).
+We can view the output below using interactive tables, see [Supplementary Data 2](sd2.qmd), [Supplementary Data 4](sd4.qmd), [Supplementary Data 6](sd6.qmd).

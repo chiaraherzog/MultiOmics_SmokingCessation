@@ -94,7 +94,7 @@ knitr::purl("helper-lmm.qmd",
 # To make it more efficient, the script can be exported into an R file and run from terminal/command line
 ```
 
-# Write Extended Data Table (Factor)
+# Load results for export (factor models)
 
 ```{r, eval = F}
 load(here("out/out_lmm_factor.Rdata"))
@@ -102,9 +102,9 @@ source(here("src/renameVarsLME.R"))
 out_lmm<- renameVarsLME(out_lmm)
 ```
 
-# Write supplementary tables
+# Write Supplementary Data (raw exports)
 
-Now we write the lmm to the extended data tables (xlsx):
+Now we write the raw lmm results to xlsx (`out/Supplementary-Data-<N>.xlsx`). The formatted Supplementary Data 3, 5 and 7 are built from `out/out_lmm_factor.Rdata` by `2-supplementary-data/make-supplementary-data.R`.
 
 ```{r, eval=F}
 for (x in c("Basic model with packyears", "Interaction model with packyears", "Higher compliance only with packyears")){
@@ -113,11 +113,11 @@ for (x in c("Basic model with packyears", "Interaction model with packyears", "H
                    x == 'Higher compliance only with packyears' ~ '7')
   
   writexl::write_xlsx(as.data.frame(out_lmm[[x]]),
-                      path = paste0("out/Supplementary-Table-",
+                      path = paste0("out/Supplementary-Data-",
                                     file,
                                     ".xlsx")
     )
 }
 ```
 
-See also the supplementary table pages ([Supplementary Table 4](st4.qmd), [Supplementary Table 6](st6.qmd), [Supplementary Table 8](st8.qmd)) and the Tirol Lifestyle Atlas Data Portal.
+See also the Supplementary Data pages ([Supplementary Data 3](sd3.qmd), [Supplementary Data 5](sd5.qmd), [Supplementary Data 7](sd7.qmd)) and the Tirol Lifestyle Atlas Data Portal.

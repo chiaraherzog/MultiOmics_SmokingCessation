@@ -1,0 +1,20 @@
+---
+title: "Supplementary Data 9: Repeated measures correlation"
+format:
+  html:
+    toc: true
+---
+
+Supplementary Data 9 is the output of the [repeated measures correlation analysis](helper-rmcorr.qmd), excluding self-correlations within a layer. All tested pairs are reported, with FDR-adjusted P values (`padj`). The formatted table is built by `2-supplementary-data/make-supplementary-data.R`.
+
+```{r}
+library(here)
+here::i_am('sd9.qmd')
+
+load(here("out/rmcorr_full.Rdata"))
+corr <- corr |> dplyr::select(assay_lab1:padj)
+```
+
+```{r}
+DT::datatable(corr)
+```

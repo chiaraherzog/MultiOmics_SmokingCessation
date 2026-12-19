@@ -1,5 +1,5 @@
 ---
-title: "Supplementary Table 2: Epigenetic biomarker details"
+title: "Supplementary Data 1: Epigenetic biomarker details"
 format:
   html:
     toc: true
@@ -21,7 +21,7 @@ library(openxlsx)
 
 # Lists all biomarkers assessed in Figure 3 (src/indices_info.xlsx); details for each biomarker were then
 # curated manually from the literature into src/indices_info_completed.xlsx, which is the source of
-# Supplementary Table 2 (built by 2-supplementary-tables/make-supplementary-tables.R).
+# Supplementary Data 1 (built by 2-supplementary-data/make-supplementary-data.R).
 
 dat <- 
   rbind(

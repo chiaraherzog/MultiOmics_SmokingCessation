@@ -1,5 +1,5 @@
 ---
-title: "Microbiome (F5, S6, S7, ST9)"
+title: "Microbiome (F5, S6, S7, ST2)"
 format:
   html:
     toc: true
@@ -476,11 +476,11 @@ kable(table, format = "html", caption = "Aitchison distance - PERMANOVA") %>%
 
 ```{r ext_table, eval = F}
 
-table_print <- kable(table, format = "html", caption = "Supplementary Table 9. Overall and pair-wise permutational analysis of variance of the Aitchison distance for groups with different smoking status at baseline and months 2, 4 and 6 of the smoking cessation intervention.") %>%
+table_print <- kable(table, format = "html", caption = "Supplementary Table 2. Overall and pairwise permutational analysis of variance of the Aitchison distance for groups with different smoking status at baseline and months 2, 4 and 6 of the smoking cessation intervention.") %>%
   kable_styling(bootstrap_options = "striped", full_width = FALSE) %>%
   column_spec(1, bold = TRUE)  # Make the first column bold
 
-kableExtra::save_kable(table_print, "figures-pdf/Supplementary_Table_9.pdf")
+kableExtra::save_kable(table_print, "figures-pdf/Supplementary_Table_2.pdf")
 
 ```
 

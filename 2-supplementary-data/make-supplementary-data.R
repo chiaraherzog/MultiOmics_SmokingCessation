@@ -1,31 +1,39 @@
-# make-supplementary-tables.R (smoking cessation paper) ------------------------
-# Builds the Supplementary Tables as one workbook per table (README sheet with
-# title, legend and column dictionary + data sheet) in SupplementaryTables-nov2026/,
+# make-supplementary-data.R (smoking cessation paper) ---------------------------
+# Builds the Supplementary Data files as one workbook each (README sheet with
+# title, legend and column dictionary + data sheet) in SupplementaryData-nov2026/,
 # following the shared TirolGESUND supplementary-table template (column schema
 # assay / variable_name / variable; layer names from the Tirol Lifestyle Atlas
-# variable dictionary, atlas Table S2).
+# variable dictionary, atlas Table S2), and writes 00-Titles-and-Legends.md with the
+# titles and legends of all Supplementary Tables and Supplementary Data.
+#
+# Naming: everything supplied to the journal as an .xlsx file is "Supplementary Data";
+# the two tables inside the Supplementary Information document are "Supplementary Tables".
 #
 # Manuscript numbering and precursor exports (regenerate the precursor first if
 # an analysis changes; statistics are NOT recomputed here, only labelled/formatted):
-#   ST1  Baseline characteristics          st1.qmd (gtsummary table; not built here)
-#   ST2  Epigenetic biomarker details      src/indices_info_completed.xlsx (hand-curated)
-#   ST3  Wilcoxon, complete case           out/wilcoxon-tests.Rdata  (helper-wilcoxon-tests.qmd)
-#   ST4  LMM model a, all available data        out/out_lmm_factor.Rdata  (helper-lmm.qmd)
-#   ST5  Wilcoxon, compliance comparison   out/wilcoxon-tests.Rdata
-#   ST6  LMM model b, interaction          out/out_lmm_factor.Rdata
-#   ST7  Wilcoxon, per protocol            out/wilcoxon-tests.Rdata
-#   ST8  LMM model c, per protocol         out/out_lmm_factor.Rdata
-#   ST9  PERMANOVA                         fig5-microb.qmd (table in the SI document; not built here)
-#   ST10 Baseline features vs cessation    out/assoc.Rdata           (st10.qmd)
-#   ST11 Repeated measures correlations    out/rmcorr_full.Rdata     (helper-rmcorr.qmd; Fig 6b subset)
+#   Supplementary Tables (in the Supplementary Information document; not built here)
+#   ST1  Baseline characteristics          st1.qmd (gtsummary table)
+#   ST2  PERMANOVA                         fig5-microb.qmd
+#   Supplementary Data (.xlsx, built here)
+#   SD1  Epigenetic biomarker details      src/indices_info_completed.xlsx (hand-curated)
+#   SD2  Wilcoxon, complete case           out/wilcoxon-tests.Rdata  (helper-wilcoxon-tests.qmd)
+#   SD3  LMM model a, all available data   out/out_lmm_factor.Rdata  (helper-lmm.qmd)
+#   SD4  Wilcoxon, compliance comparison   out/wilcoxon-tests.Rdata
+#   SD5  LMM model b, interaction          out/out_lmm_factor.Rdata
+#   SD6  Wilcoxon, per protocol            out/wilcoxon-tests.Rdata
+#   SD7  LMM model c, per protocol         out/out_lmm_factor.Rdata
+#   SD8  Baseline features vs cessation    out/assoc.Rdata           (sd8.qmd)
+#   SD9  Repeated measures correlations    out/rmcorr_full.Rdata     (helper-rmcorr.qmd; Fig 6b subset)
+# Until Dec 2026 all of these were numbered Supplementary Tables 1-11:
+#   SD1-SD7 = former ST2-ST8, ST2 = former ST9, SD8 = former ST10, SD9 = former ST11.
 #
 # Display labels: data layers are mapped from the MultiAssayExperiment keys (which
 # stay frozen in code, e.g. "Stool microbiome: ASVs") to the canonical layer names
 # ("Gut microbiome: ASVs") via `layer_display_map` below.
 #
 # Rerun from the repository root:
-#   Rscript 2-supplementary-tables/make-supplementary-tables.R
-#   Rscript 2-supplementary-tables/check-concordance.R
+#   Rscript 2-supplementary-data/make-supplementary-data.R
+#   Rscript 2-supplementary-data/check-concordance.R
 
 suppressPackageStartupMessages({
   library(dplyr)
@@ -35,27 +43,28 @@ suppressPackageStartupMessages({
   library(readxl)
   library(tibble)
 })
-here::i_am('2-supplementary-tables/make-supplementary-tables.R')
+here::i_am('2-supplementary-data/make-supplementary-data.R')
 
-out_dir <- here('SupplementaryTables-nov2026')
+out_dir <- here('SupplementaryData-nov2026')
 dir.create(out_dir, showWarnings = FALSE)
 
 titles_log <- list()
-# `title` and `legend` are the exact text of the Supporting Information document
+# `title` and `legend` are the exact text of the Supplementary Information document
 # (legends are self-contained, IF-paper format: test/model, participants, P values,
 # transformations, then "Columns: ..."); the atlas-label note goes in the README only.
-write_table <- function(number, slug, title, legend, sheets, dict) {
+write_sd <- function(number, slug, title, legend, sheets, dict) {
   readme <- dplyr::bind_rows(
-    tibble::tibble(column = c("Table", "Title", "Legend", "Labels", "Generated", ""),
-                   description = c(paste0("Supplementary Table ", number), title, legend,
+    tibble::tibble(column = c("File", "Title", "Legend", "Labels", "Generated", ""),
+                   description = c(paste0("Supplementary Data ", number), title, legend,
                                    leg_dict, format(Sys.time(), "%Y-%m-%d"), "")),
     tibble::tibble(column = "— Column dictionary —", description = ""),
     dict
   )
-  path <- file.path(out_dir, sprintf("Table_ST%02d_%s.xlsx", number, slug))
+  path <- file.path(out_dir, sprintf("Supplementary_Data_%d_%s.xlsx", number, slug))
   writexl::write_xlsx(c(list(README = readme), sheets), path = path)
-  titles_log[[length(titles_log) + 1]] <<- list(number = number, title = title, legend = legend)
-  cat(sprintf("Table ST%02d -> %s (%s)\n", number, basename(path),
+  titles_log[[length(titles_log) + 1]] <<- list(kind = "Supplementary Data", number = number,
+                                                title = title, legend = legend)
+  cat(sprintf("Supplementary Data %d -> %s (%s)\n", number, basename(path),
               paste(names(sheets), sapply(sheets, nrow), collapse = ", ")))
 }
 dict <- function(...) { x <- c(...); tibble::tibble(column = names(x), description = unname(x)) }
@@ -104,7 +113,7 @@ cols_core <- "assay, data layer; variable_name, dataset identifier of the featur
 cols_lmm_tail <- "estimate_age_at_consent and estimate_smoking_py, covariate estimates (age and smoking pack years at consent); columns starting with p_ give the P value of the corresponding term."
 
 # Humanised statistic column names (atlas snake_case style, as in the IF paper): raw lmer
-# coefficient terms -> readable names; ST5 group suffixes without spaces.
+# coefficient terms -> readable names; SD4 group suffixes without spaces.
 humanise_stat_cols <- function(df) {
   nm <- colnames(df)
   nm <- gsub("^p\\.value_", "p_", nm)
@@ -128,26 +137,26 @@ vars0 <- vars |>
   dplyr::select(x, label, assay, assay2)
 
 # =============================================================================
-# ST2 — epigenetic biomarker details (hand-curated workbook)
-st2_sheets <- lapply(readxl::excel_sheets(here('src/indices_info_completed.xlsx')),
+# SD1 — epigenetic biomarker details (hand-curated workbook)
+sd1_sheets <- lapply(readxl::excel_sheets(here('src/indices_info_completed.xlsx')),
                      function(s) readxl::read_xlsx(here('src/indices_info_completed.xlsx'), sheet = s) |>
                        fix_variable_labels("label") |>
                        dplyr::mutate(dplyr::across(where(is.character),
                                                    ~ gsub("Epigentic", "Epigenetic", .x, fixed = TRUE))))
-names(st2_sheets) <- readxl::excel_sheets(here('src/indices_info_completed.xlsx'))
-st2_cols <- c(category = "Outcome_cat", outcome = "Outcome", description = "Description",
+names(sd1_sheets) <- readxl::excel_sheets(here('src/indices_info_completed.xlsx'))
+sd1_cols <- c(category = "Outcome_cat", outcome = "Outcome", description = "Description",
               training_tissue = "Training tissue", applied_to = "Applied to",
               reference = "Reference", implementation = "Implementation",
               implementation_note = "Implementation note", n_cpgs = "Number of CpGs")
-st2_sheets <- lapply(st2_sheets, function(d) dplyr::rename(d, dplyr::any_of(st2_cols)))
-if (length(st2_sheets) == 1) names(st2_sheets) <- "biomarkers"
-write_table(2, "Epigenetic_Biomarkers",
+sd1_sheets <- lapply(sd1_sheets, function(d) dplyr::rename(d, dplyr::any_of(sd1_cols)))
+if (length(sd1_sheets) == 1) names(sd1_sheets) <- "biomarkers"
+write_sd(1, "Epigenetic_Biomarkers",
   "Details of the composite epigenetic biomarkers and scores assessed in the current study.",
   paste("Composite DNA methylation biomarkers and derived scores assessed in buccal, cervical, and blood samples, with training details and references.",
         "Columns: label, biomarker label used in figures and tables; category, biomarker category; outcome, trait or outcome the biomarker estimates;",
         "description, short description of the biomarker; training_tissue, tissue in which the biomarker was trained; applied_to, sample types to which it was applied in this study;",
         "reference, original publication; implementation and implementation_note, software implementation used; n_cpgs, number of CpG sites in the biomarker."),
-  sheets = st2_sheets,
+  sheets = sd1_sheets,
   dict = dict(label = "Biomarker display label",
               category = "Biomarker category",
               outcome = "Trait or outcome the biomarker estimates",
@@ -159,7 +168,7 @@ write_table(2, "Epigenetic_Biomarkers",
               n_cpgs = "Number of CpG sites in the biomarker"))
 
 # =============================================================================
-# ST3 / ST5 / ST7 — Wilcoxon tables (out/wilcoxon-tests.Rdata)
+# SD2 / SD4 / SD6 — Wilcoxon tables (out/wilcoxon-tests.Rdata)
 
 load(here("out/wilcoxon-tests.Rdata"))
 
@@ -189,16 +198,16 @@ dict_wilcoxon_paired <- dict(
 cols_wilcoxon_paired <- paste0("Columns: ", cols_core,
   "; mean_baseline and sd_baseline, mean and SD at baseline; M2, M4, and M6, mean change from baseline at months 2, 4, and 6 (SDs in sd_M2, sd_M4, and sd_M6); p_M2, p_M4, and p_M6, Wilcoxon P values.")
 
-write_table(3, "Wilcoxon_CompleteCase",
+write_sd(2, "Wilcoxon_CompleteCase",
   "Complete case analysis comparing baseline values to month 2, 4, and 6 (paired two-sided Wilcoxon test) in individuals who completed the study.",
   paste("Paired two-sided Wilcoxon tests comparing each follow-up visit (months 2, 4, and 6) with baseline in individuals who completed the study.",
         leg_cc, leg_nominal, leg_trans_wilcoxon, cols_wilcoxon_paired),
   sheets = list(wilcoxon = fmt_wilcoxon(wilcoxon_tests[["overall"]])),
   dict = dict_wilcoxon_paired)
 
-write_table(5, "Wilcoxon_ComplianceComparison",
+write_sd(4, "Wilcoxon_ComplianceComparison",
   "Comparison of changes from baseline in the higher compliance versus lower compliance group (unpaired two-sided Wilcoxon test at month 2, 4, and 6) in individuals who completed the study.",
-  paste("Unpaired two-sided Wilcoxon tests comparing change from baseline at months 2, 4, and 6 between the higher and lower compliance groups, in individuals who completed the study (complete cases only, as in Supplementary Table 3).",
+  paste("Unpaired two-sided Wilcoxon tests comparing change from baseline at months 2, 4, and 6 between the higher and lower compliance groups, in individuals who completed the study (complete cases only, as in Supplementary Data 2).",
         leg_comp, leg_nominal, leg_trans_wilcoxon,
         paste0("Columns: ", cols_core, "; M2_lower and M2_higher (likewise for M4 and M6), mean change from baseline per compliance group (SDs in the corresponding sd_ columns); p_M2, p_M4, and p_M6, Wilcoxon P values for higher versus lower compliance.")),
   sheets = list(wilcoxon = fmt_wilcoxon(wilcoxon_tests[["compliance comparison"]])),
@@ -208,15 +217,15 @@ write_table(5, "Wilcoxon_ComplianceComparison",
     `sd_*` = "SD of the change from baseline",
     `p_M2 / p_M4 / p_M6` = "Unpaired two-sided Wilcoxon P value, higher vs lower compliance (nominal)"))
 
-write_table(7, "Wilcoxon_PerProtocol",
+write_sd(6, "Wilcoxon_PerProtocol",
   "Per protocol analysis comparing baseline values to month 2, 4, and 6 (paired two-sided Wilcoxon test) in highly compliant individuals who completed the study.",
-  paste("Paired two-sided Wilcoxon tests comparing each follow-up visit (months 2, 4, and 6) with baseline, restricted to individuals in the higher compliance group (complete cases only, as in Supplementary Table 3).",
+  paste("Paired two-sided Wilcoxon tests comparing each follow-up visit (months 2, 4, and 6) with baseline, restricted to individuals in the higher compliance group (complete cases only, as in Supplementary Data 2).",
         leg_comp, leg_nominal, leg_trans_wilcoxon, cols_wilcoxon_paired),
   sheets = list(wilcoxon = fmt_wilcoxon(wilcoxon_tests[["high compliance only"]])),
   dict = dict_wilcoxon_paired)
 
 # =============================================================================
-# ST4 / ST6 / ST8 — LMM tables (out/out_lmm_factor.Rdata)
+# SD3 / SD5 / SD7 — LMM tables (out/out_lmm_factor.Rdata)
 
 load(here("out/out_lmm_factor.Rdata"))
 
@@ -245,18 +254,18 @@ dict_lmm <- function(extra = c()) dict(
   `p_*` = "P value of the corresponding fixed effect (nominal)",
   extra)
 
-write_table(4, "LMM_ModelA_AllParticipants",
+write_sd(3, "LMM_ModelA_AllParticipants",
   "Linear mixed-effects analysis of the effect of time (model a), comparing baseline values to month 2, 4, and 6, adjusting for age at baseline and smoking pack years in all participants, including interim measurements from participants who later discontinued.",
-  paste0("Model a (time model; see Methods, Table 1): value ~ visit + age at consent + smoking pack years at consent + (1|participant), comparing months 2, 4, and 6 with baseline, ",
+  paste0("Model a (time model; see Methods and Table 1): value ~ visit + age at consent + smoking pack years at consent + (1|participant), comparing months 2, 4, and 6 with baseline, ",
          leg_alldata, ". ",
          paste(leg_lmm_scale, leg_nominal, leg_trans_lmm),
          " Columns: ", cols_core, "; estimate_M2, estimate_M4, and estimate_M6, fixed-effect estimates for each visit versus baseline; ", cols_lmm_tail),
   sheets = list(lmm = fmt_lmm(out_lmm$`Basic model with packyears`)),
   dict = dict_lmm())
 
-write_table(6, "LMM_ModelB_ComplianceInteraction",
+write_sd(5, "LMM_ModelB_ComplianceInteraction",
   "Linear mixed effects models exploring the interaction of time and high compliance in all participants, including interim measurements from participants who later discontinued, adjusting for age at consent and smoking pack years.",
-  paste0("Model b (compliance model; see Methods, Table 1): Model a plus a visit × compliance interaction (reference: lower compliance), ",
+  paste0("Model b (compliance model; see Methods): Model a plus a visit × compliance interaction (reference: lower compliance), ",
          leg_alldata, "; participants who discontinued are included in the lower compliance group. ",
          paste(leg_comp, leg_lmm_scale, leg_nominal, leg_trans_lmm),
          " Columns: ", cols_core, "; estimate_M2, estimate_M4, and estimate_M6, visit effects in the lower compliance (reference) group;",
@@ -267,56 +276,57 @@ write_table(6, "LMM_ModelB_ComplianceInteraction",
   dict = dict_lmm(c(`estimate_higher_compliance / estimate_M*_x_higher_compliance` =
                       "Compliance main effect and visit x compliance interactions, higher vs lower compliance (code terms compliancehigher compliance, visitIdM*:compliancehigher compliance)")))
 
-write_table(8, "LMM_ModelC_PerProtocol",
+write_sd(7, "LMM_ModelC_PerProtocol",
   "Per protocol analysis assessing the impact of time in highly compliant individuals who completed the study using linear mixed-effects model, adjusting for age at consent and smoking pack years.",
-  paste0("Model c (per-protocol model; see Methods, Table 1): Model a fitted in the higher compliance group only. ",
+  paste0("Model c (per-protocol model; see Methods): Model a fitted in the higher compliance group only. ",
          paste(leg_comp, leg_lmm_scale, leg_nominal, leg_trans_lmm),
          " Columns: ", cols_core, "; estimate_M2, estimate_M4, and estimate_M6, fixed-effect estimates for each visit versus baseline; ", cols_lmm_tail),
   sheets = list(lmm = fmt_lmm(out_lmm$`Higher compliance only with packyears`)),
   dict = dict_lmm())
 
 # =============================================================================
-# ST10 — baseline features vs cessation success / methylation change (st10.qmd)
+# SD8 — baseline features vs cessation success / methylation change (sd8.qmd)
 
 # out/assoc.Rdata holds `assoc` (exported), plus `assoc_sensitivity` and `st10_inputs`
-# (dropout sensitivity analyses and inputs, shown on the st10.qmd page only)
+# (dropout sensitivity analyses and inputs, shown on the sd8.qmd page only; `st10_inputs`
+# keeps the former table number because that object name is stored in out/assoc.Rdata)
 load(here("out/assoc.Rdata"))
-st10_basic_labels <- c(
+sd8_basic_labels <- c(
   smoking_py     = 'Smoking pack years (at consent)',
   mpstatrs       = 'Menopause status (at consent)',
   age_at_consent = 'Age (at consent)',
   cig_curr       = 'Cigarettes/d (at consent)',
   etoh_curr      = 'Alcohol use (y/n, at consent)',
   intactcurr     = 'Intense activity/week (at consent)')
-st10 <- assoc |>
+sd8 <- assoc |>
   # CLR family layers as in the other tables: raw-layer assay + 'clr_' variable_name prefix
   dplyr::mutate(variable_name = ifelse(grepl("_clr$", assay), paste0("clr_", variable_name), variable_name),
                 assay = sub("_clr$", "", assay)) |>
   dplyr::left_join(vars0, by = c('variable_name' = 'x', 'assay' = 'assay')) |>
-  dplyr::mutate(variable = dplyr::coalesce(unname(st10_basic_labels[variable_name]), label, variable_name),
+  dplyr::mutate(variable = dplyr::coalesce(unname(sd8_basic_labels[variable_name]), label, variable_name),
                 assay = dplyr::coalesce(assay2, assay)) |>
   dplyr::select(assay, variable_name, variable, dplyr::starts_with("p")) |>
   normalise_layers("assay") |>
   fix_variable_labels()
-stopifnot(nrow(st10) == nrow(assoc))
+stopifnot(nrow(sd8) == nrow(assoc))
 
-st10_n <- with(st10_inputs, list(
+sd8_n <- with(st10_inputs, list(
   quit = sum(outcomes$Success == "quit"), not = sum(outcomes$Success == "did not quit"),
   dropout = sum(participants$group == "dropout"),
   comp_quit = sum(outcomes$Success_completers == "quit"),
   comp_cont = sum(outcomes$Success_completers == "continued smoking"),
   change = max(lengths(outcomes[c("epi_hypoM", "prox_epi_hyperM", "blood_immune_hypoM")]))))
 
-write_table(10, "Baseline_Associations_Cessation",
+write_sd(8, "Baseline_Associations_Cessation",
   "Associations of baseline features with smoking cessation success and with buccal and blood methylation change at month 6.",
   paste("Baseline features of participants in the smoking cessation arm were tested for association with",
         sprintf("(i) smoking cessation success at month 6 in all participants (quit, n = %d, versus did not quit, n = %d; participants who discontinued the study, n = %d, were assumed to have continued smoking;",
-                st10_n$quit, st10_n$not, st10_n$dropout),
+                sd8_n$quit, sd8_n$not, sd8_n$dropout),
         "two-sided Wilcoxon rank-sum test for continuous and Fisher's exact test for categorical features),",
         sprintf("with the same outcome in participants who completed the study as a sensitivity analysis of this assumption (quit, n = %d, versus continued smoking, n = %d; same tests),",
-                st10_n$comp_quit, st10_n$comp_cont),
+                sd8_n$comp_quit, sd8_n$comp_cont),
         "and with the change from baseline to month 6 in (ii) buccal WID-SMK (epithelial hypoM), (iii) buccal WID-SMK (proximal epithelial hyperM), and (iv) blood WID-SMK (immune hypoM)",
-        sprintf("in participants who completed the study and had month 6 data (n = %d; Spearman correlation for continuous and Kruskal-Wallis test for categorical features).", st10_n$change),
+        sprintf("in participants who completed the study and had month 6 data (n = %d; Spearman correlation for continuous and Kruskal-Wallis test for categorical features).", sd8_n$change),
         "Cigarettes per day and hours of intense activity per week were analysed as continuous variables.",
         "P values were Bonferroni-adjusted within each outcome. ASV-level features were excluded;",
         "microbiome family-level features whose variable names start with 'clr_' are CLR-transformed and all other microbiome features are relative abundances.",
@@ -325,7 +335,7 @@ write_table(10, "Baseline_Associations_Cessation",
         "p_epi_hypoM and padj_epi_hypoM, likewise for change in buccal WID-SMK (epithelial hypoM) (ii);",
         "p_prox_epi_hyperM and padj_prox_epi_hyperM, likewise for buccal WID-SMK (proximal epithelial hyperM) (iii);",
         "p_blood_immune_hypoM and padj_blood_immune_hypoM, likewise for blood WID-SMK (immune hypoM) (iv)."),
-  sheets = list(associations = st10),
+  sheets = list(associations = sd8),
   dict = dict(
     dict_core,
     p_Success = "Wilcoxon rank-sum (continuous) or Fisher's exact (categorical) P value, quit vs did not quit, dropouts counted as continued smoking (nominal)",
@@ -341,7 +351,7 @@ write_table(10, "Baseline_Associations_Cessation",
 rm(assoc_sensitivity, st10_inputs)
 
 # =============================================================================
-# ST11 — significant repeated measures correlations (IF-paper S13 format: only the set
+# SD9 — significant repeated measures correlations (IF-paper S13 format: only the set
 # reported in the paper). Selection = the Fig 6b set in fig6-integration.qmd chunk
 # "b) Repeated measures: interaction": rmcorr_full (cross-layer; helper-rmcorr.qmd) with
 # p < 0.01, excluding pairs between the two flow cytometry panels and between immune scores
@@ -355,7 +365,7 @@ rm(assoc_sensitivity, st10_inputs)
 # change columns differ for 160/1,248 pairs, so S13 keeps them.)
 
 load(here("out/rmcorr_full.Rdata"))
-st11 <- corr |>
+sd9 <- corr |>
   dplyr::filter(p < 0.01) |>
   dplyr::filter(!(grepl("Flow", assay_lab1) & grepl("Flow", assay_lab2))) |>
   dplyr::filter(!(grepl("Flow", assay_lab1) & grepl("Immune", assay_lab2))) |>
@@ -366,21 +376,21 @@ st11 <- corr |>
   dplyr::arrange(p) |>
   normalise_layers(c("assay1", "assay2")) |>
   fix_variable_labels("variable1") |> fix_variable_labels("variable2")
-stopifnot(nrow(st11) == 782)
-n_feat11 <- dplyr::n_distinct(c(paste(st11$assay1, st11$variable_name1), paste(st11$assay2, st11$variable_name2)))
+stopifnot(nrow(sd9) == 782)
+n_feat_sd9 <- dplyr::n_distinct(c(paste(sd9$assay1, sd9$variable_name1), paste(sd9$assay2, sd9$variable_name2)))
 
-write_table(11, "RepeatedMeasures_Correlations",
+write_sd(9, "RepeatedMeasures_Correlations",
   "Repeated measures correlations between features from different data layers across visits (P value <0.01).",
   # padj/padj_v2 = BH grouped by measure1 (padj_v2 excludes the self-correlation); not used for selection
   paste0("Repeated measures correlations (rmcorr) between pairs of features from different data layers across up to four visits per participant, computed on normalised values; ",
-         "only pairs with P value <0.01 are included (n=", format(nrow(st11), big.mark = ","),
-         " pairs among ", n_feat11, " features; see Methods). ",
+         "only pairs with P value <0.01 are included (n=", format(nrow(sd9), big.mark = ","),
+         " pairs among ", n_feat_sd9, " features; see Methods). ",
          "Correlations between the two flow cytometry panels, and between the immune scores (ImmuneAge and ImmuneSMK) and the flow cytometry populations from which they are derived, are excluded. ",
          leg_trans_rmcorr, " ",
          "Columns: assay1, variable_name1, and variable1, data layer, dataset identifier, and label of the first feature (assay2, variable_name2, and variable2, second feature); ",
          "r, repeated measures correlation coefficient; p, P value; df, degrees of freedom; ci_lo and ci_hi, confidence interval bounds (level in ci_lvl); ",
          "padj and padj_v2, FDR-adjusted P values (Benjamini-Hochberg across all correlations of the first feature; padj_v2 excludes the feature's correlation with itself)."),
-  sheets = list(rmcorr = st11),
+  sheets = list(rmcorr = sd9),
   dict = dict(
     `assay1 / assay2` = "Data layer of feature 1 / feature 2",
     `variable_name1 / variable_name2` = "Analysis key of feature 1 / feature 2",
@@ -392,12 +402,12 @@ write_table(11, "RepeatedMeasures_Correlations",
     padj_v2 = "As padj, excluding the feature's correlation with itself"))
 
 # =============================================================================
-cat("\nTable ST01: participant characteristics remain the gtsummary table from st1.qmd.\n")
-cat("Table ST09: PERMANOVA table remains the table produced in fig5-microb.qmd.\n")
+cat("\nSupplementary Table 1: participant characteristics remain the gtsummary table from st1.qmd.\n")
+cat("Supplementary Table 2: PERMANOVA table remains the table produced in fig5-microb.qmd.\n")
 
-# ST1 / ST9 are images in the Supporting Information document; their legends are logged
-# here so 00-Titles-and-Legends.md holds every legend.
-titles_log[[length(titles_log) + 1]] <- list(number = 1,
+# Supplementary Tables 1 and 2 are images in the Supplementary Information document; their
+# legends are logged here so 00-Titles-and-Legends.md holds every legend.
+titles_log[[length(titles_log) + 1]] <- list(kind = "Supplementary Table", number = 1,
   title = "Baseline characteristics of participants included in the study.",
   # st1.qmd: gtsummary by 3-level outcome, add_p() defaults, mean (SD) except smoking_py/triglycerides
   legend = paste("Participants are grouped by outcome at month 6: Cessation (M6), participants who completed the study and reported complete smoking cessation, verified by urine cotinine (higher compliance);",
@@ -406,7 +416,7 @@ titles_log[[length(titles_log) + 1]] <- list(number = 1,
                  # gtsummary add_p() picked kruskal.test for all continuous and fisher.test for both categorical rows (checked 2026-11-28)
                  "P values compare the three groups (Kruskal-Wallis rank-sum test for continuous and Fisher's exact test for categorical variables).",
                  "BMI, body mass index; HbA1c, glycated haemoglobin; VO2peak, peak oxygen uptake."))
-titles_log[[length(titles_log) + 1]] <- list(number = 9,
+titles_log[[length(titles_log) + 1]] <- list(kind = "Supplementary Table", number = 2,
   title = "Overall and pairwise permutational analysis of variance of the Aitchison distance for groups with different smoking status at baseline and months 2, 4 and 6 of the smoking cessation intervention.",
   # src/pcoa_permanova.R summarize_permanova_aitchison(): adonis2 9999 perms; pairwise.adonis default 999 perms, Bonferroni
   legend = paste("Permutational multivariate analysis of variance (PERMANOVA) of robust Aitchison distances between microbiome samples from never-smoker controls of the parallel intermittent fasting study",
@@ -415,15 +425,23 @@ titles_log[[length(titles_log) + 1]] <- list(number = 9,
                  "Columns: Sample type, saliva (oral microbiome) or stool (gut microbiome); Comparison, groups compared; P value, PERMANOVA P value;",
                  "Adjusted p value, Bonferroni-adjusted P value of the pairwise tests (NA for overall tests)."))
 
+legend_block <- function(kind) {
+  items <- Filter(function(t) t$kind == kind, titles_log)
+  unlist(lapply(items[order(sapply(items, `[[`, "number"))], function(t) c(
+    sprintf("**%s %d.** %s", t$kind, t$number, t$title), "",
+    sprintf("*Legend:* %s", t$legend), "")))
+}
+n_sd <- sum(sapply(titles_log, `[[`, "kind") == "Supplementary Data")
 titles_md <- c(
-  "# Supplementary Table titles and legends",
+  "# Supplementary Tables and Supplementary Data: titles and legends",
   "",
-  "Generated by 2-supplementary-tables/make-supplementary-tables.R. Titles and legends match the Supporting",
-  "Information document. Supplementary Tables 1 and 9 are images in that document; all others are provided as .xlsx files.",
+  "Generated by 2-supplementary-data/make-supplementary-data.R. Titles and legends match the Supplementary",
+  sprintf("Information document. Supplementary Tables 1 and 2 are included in that document; Supplementary Data 1–%d are provided as .xlsx files.", n_sd),
   "",
-  unlist(lapply(titles_log[order(sapply(titles_log, `[[`, "number"))], function(t) c(
-    sprintf("**Supplementary Table %d.** %s", t$number, t$title), "",
-    sprintf("*Legend:* %s", t$legend), ""))))
+  "## Supplementary Tables", "",
+  legend_block("Supplementary Table"),
+  "## Supplementary Data", "",
+  legend_block("Supplementary Data"))
 writeLines(titles_md, file.path(out_dir, "00-Titles-and-Legends.md"))
 
-cat("\nAll supplementary tables written to", out_dir, "\n")
+cat("\nAll Supplementary Data files written to", out_dir, "\n")
